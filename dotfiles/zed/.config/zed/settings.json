@@ -150,7 +150,7 @@
   },
   "edit_predictions": {
     "allow_data_collection": "no",
-    "provider": "zed"
+    "provider": "copilot"
   },
   "agent_servers": {
     "pi-acp": {
