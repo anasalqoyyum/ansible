@@ -40,12 +40,6 @@ Revisit an approved decision only when new information changes its scope, stakes
 - Include the header in drafts intended for external posting. Keep it out of ordinary chat responses, code comments, and commit messages.
 - Preserve any user-supplied text verbatim and add the header separately unless the user explicitly requests different attribution.
 
-## Subagent models
-
-- When the parent uses a GPT model, use `gpt-6-luna` with `max` reasoning effort for all subagents, including nested subagents, unless the user explicitly requests a different model or effort.
-- Pass this rule to subagents that lack it. Use a fresh or limited-history fork if a full-history fork would force the parent's model.
-- If the required model and effort are unavailable, tell the user rather than silently substituting. Non-GPT parents use their normal subagent configuration.
-
 ## Engineering
 
 - Choose the simplest implementation that meets the requirement. Use precise names, type safety, and straightforward structure.
