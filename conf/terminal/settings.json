@@ -74,12 +74,12 @@
       "keys": "ctrl+enter"
     },
     {
-      "id": "User.paste",
-      "keys": "ctrl+v"
-    },
-    {
       "id": "User.find",
       "keys": "ctrl+shift+f"
+    },
+    {
+      "id": "User.paste",
+      "keys": "ctrl+v"
     },
     {
       "id": "User.sendInput.ShiftEnterCustom",
@@ -98,12 +98,12 @@
       "keys": "alt+enter"
     },
     {
-      "id": "User.copy.644BA8F2",
-      "keys": "ctrl+c"
-    },
-    {
       "id": null,
       "keys": "ctrl+shift+d"
+    },
+    {
+      "id": "User.copy.644BA8F2",
+      "keys": "ctrl+c"
     },
     {
       "id": null,
@@ -119,7 +119,7 @@
   "profiles": {
     "defaults": {
       "bellStyle": "none",
-      "colorScheme": "Tokyo Night",
+      "colorScheme": "savy-dark",
       "cursorShape": "filledBox",
       "font": {
         "face": "GoogleSansCode Nerd Font",
@@ -135,9 +135,6 @@
     },
     "list": [
       {
-        "colorScheme": {
-          "light": "One Dark"
-        },
         "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -nologo",
         "cursorShape": "filledBox",
         "guid": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
@@ -145,9 +142,6 @@
         "name": "Windows PowerShell"
       },
       {
-        "colorScheme": {
-          "light": "One Dark"
-        },
         "commandline": "%SystemRoot%\\System32\\cmd.exe",
         "guid": "{0caa0dad-35be-5f56-a8ff-afceeeaa6101}",
         "hidden": true,
@@ -161,9 +155,6 @@
       },
       {
         "bellStyle": "none",
-        "colorScheme": {
-          "light": "Tokyo Night"
-        },
         "commandline": "C:\\Windows\\system32\\wsl.exe -d Ubuntu",
         "guid": "{7022f64d-590c-49c6-8668-181a711f57b2}",
         "hidden": false,
@@ -202,33 +193,22 @@
         "pathTranslationStyle": "mingw",
         "startingDirectory": "%USERPROFILE%",
         "suppressApplicationTitle": true
+      },
+      {
+        "guid": "{7be5efaf-2f85-5a10-9ad6-2cab4b77f6eb}",
+        "hidden": false,
+        "name": "Developer Command Prompt for VS 18",
+        "source": "Windows.Terminal.VisualStudio"
+      },
+      {
+        "guid": "{45676087-fbf5-5fa2-aaed-373bc667eb44}",
+        "hidden": false,
+        "name": "Developer PowerShell for VS 18",
+        "source": "Windows.Terminal.VisualStudio"
       }
     ]
   },
   "schemes": [
-    {
-      "background": "#0A0A0A",
-      "black": "#1D1F21",
-      "blue": "#81A2BE",
-      "brightBlack": "#666666",
-      "brightBlue": "#7AA6DA",
-      "brightCyan": "#70C0B1",
-      "brightGreen": "#B9CA4A",
-      "brightPurple": "#C397D8",
-      "brightRed": "#D54E53",
-      "brightWhite": "#EAEAEA",
-      "brightYellow": "#E7C547",
-      "cursorColor": "#B4CBFF",
-      "cyan": "#8ABEB7",
-      "foreground": "#F5F5F5",
-      "green": "#B5BD68",
-      "name": "savy-dark",
-      "purple": "#B294BB",
-      "red": "#CC6666",
-      "selectionBackground": "#343A47",
-      "white": "#C5C8C6",
-      "yellow": "#F0C674"
-    },
     {
       "background": "#1E1E2E",
       "black": "#45475A",
@@ -435,6 +415,29 @@
       "selectionBackground": "#252530",
       "white": "#CDCDCD",
       "yellow": "#F3BE7C"
+    },
+    {
+      "background": "#0A0A0A",
+      "black": "#1D1F21",
+      "blue": "#81A2BE",
+      "brightBlack": "#666666",
+      "brightBlue": "#7AA6DA",
+      "brightCyan": "#70C0B1",
+      "brightGreen": "#B9CA4A",
+      "brightPurple": "#C397D8",
+      "brightRed": "#D54E53",
+      "brightWhite": "#EAEAEA",
+      "brightYellow": "#E7C547",
+      "cursorColor": "#B4CBFF",
+      "cyan": "#8ABEB7",
+      "foreground": "#F5F5F5",
+      "green": "#B5BD68",
+      "name": "savy-dark",
+      "purple": "#B294BB",
+      "red": "#CC6666",
+      "selectionBackground": "#343A47",
+      "white": "#C5C8C6",
+      "yellow": "#F0C674"
     }
   ],
   "showTabsFullscreen": true,
