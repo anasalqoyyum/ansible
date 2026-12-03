@@ -113,9 +113,6 @@
     - name: Install win32yank
       ansible.builtin.import_tasks: tasks/win32yank-setup.yml
 
-    - name: Install AGS CLI
-      ansible.builtin.import_tasks: tasks/ags-cli-setup.yml
-
     - name: Install OpenSSH server on WSL
       ansible.builtin.import_tasks: tasks/openssh-wsl-setup.yml
       when:
