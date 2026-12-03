@@ -1308,6 +1308,60 @@ esac
         self.assertIn("#Enable=true", lines)
         self.assert_no_changes(self.play([task], variables))
 
+    def test_provisioning_switches_to_hyprland_and_removes_the_duplicate_session(self):
+        set_session, remove_old_entry = self.tasks("devbox-session.yml")[-2:]
+        del set_session["become"], remove_old_entry["become"]
+        old_entry = self.root / "devbox-hyprland.desktop"
+        remove_old_entry["ansible.builtin.file"]["path"] = str(old_entry)
+        calls = self.home / "session-updates"
+        busctl = self.root / "busctl"
+        busctl.write_text(
+            '#!/bin/sh\nprintf "%s %s %s\\n" "$5" "$6" "$7" >> "$HOME/session-updates"\n'
+        )
+        busctl.chmod(0o755)
+        set_session["ansible.builtin.command"]["argv"][0] = str(busctl)
+
+        set_hyprland = "SetSession s hyprland"
+        set_wayland = "SetSessionType s wayland"
+        for session, session_type, expected in [
+            ("", "", [set_hyprland, set_wayland]),
+            ("gnome", "x11", [set_hyprland, set_wayland]),
+            ("devbox-hyprland", "wayland", [set_hyprland]),
+            ("hyprland", "x11", [set_wayland]),
+            ("hyprland", "wayland", []),
+        ]:
+            with self.subTest(session=session, session_type=session_type):
+                if session == "devbox-hyprland":
+                    old_entry.touch()
+                calls.write_text("")
+                output = self.play(
+                    [set_session, remove_old_entry],
+                    {
+                        "ansible_facts": {"user_uid": 1000},
+                        "devbox_saved_session": {
+                            "stdout_lines": [f's "{session}"', f's "{session_type}"'],
+                        },
+                    },
+                )
+                self.assertEqual(calls.read_text().splitlines(), expected)
+                self.assertFalse(old_entry.exists())
+                if not expected:
+                    self.assert_no_changes(output)
+
+        old_entry.touch()
+        set_session["ansible.builtin.command"]["argv"][0] = "/bin/false"
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.play(
+                [set_session, remove_old_entry],
+                {
+                    "ansible_facts": {"user_uid": 1000},
+                    "devbox_saved_session": {
+                        "stdout_lines": ['s "devbox-hyprland"', 's "wayland"'],
+                    },
+                },
+            )
+        self.assertTrue(old_entry.exists())
+
     def test_virtual_display_exposes_only_a_private_socket(self):
         script = (REPO / "files/devbox/start-display").read_text()
         self.assertIn("-rfbport -1", script)
@@ -1360,72 +1414,45 @@ esac
 
 
 class ScreenshotTest(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="screenshot-test-")
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        self.bin = self.root / "bin"
-        self.bin.mkdir()
-        self.pictures = self.root / "Custom Pictures"
-        self.env = {
-            **os.environ,
-            "PATH": f"{self.bin}:{os.environ['PATH']}",
-            "TEST_ROOT": str(self.root),
-            "TEST_PICTURES": str(self.pictures),
-        }
-        self.command("slurp", "printf '10,20 100x80\\n'")
-        self.command("xdg-user-dir", 'printf "%s\\n" "$TEST_PICTURES"')
-        self.command(
-            "grim",
-            'test "$1" = -g\n'
-            'test "$2" = "10,20 100x80"\n'
-            'printf "png-fixture" > "$3"',
-        )
-        self.command(
-            "wl-copy",
-            'test "$1" = --type\n'
-            'test "$2" = image/png\n'
-            'cat > "$TEST_ROOT/clipboard"',
-        )
+    def test_shortcut_starts_interactive_capture_in_the_configured_pictures_directory(self):
+        with tempfile.TemporaryDirectory(prefix="screenshot-test-") as directory:
+            home = Path(directory)
+            bin_dir = home / ".local/libexec"
+            bin_dir.mkdir(parents=True)
+            xdg = bin_dir / "xdg-user-dir"
+            xdg.write_text(
+                '#!/bin/sh\ntest "$1" = PICTURES && printf "%s\\n" "$HOME/Custom Pictures"\n'
+            )
+            screenshot = bin_dir / "hyprscreenshot"
+            screenshot.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+            for path in (xdg, screenshot):
+                path.chmod(0o755)
 
-    def command(self, name, body):
-        path = self.bin / name
-        path.write_text(f"#!/bin/sh\nset -eu\n{body}\n")
-        path.chmod(0o755)
-
-    def capture(self):
-        return subprocess.run(
-            [str(REPO / "dotfiles/hyprland/.config/hypr/screenshot-area")],
-            env=self.env,
-            capture_output=True,
-            text=True,
-        )
-
-    def test_capture_saves_unique_files_and_copies_the_same_image(self):
-        for _ in range(2):
-            result = self.capture()
-            self.assertEqual(result.returncode, 0, result.stderr)
-        files = list((self.pictures / "Screenshots").glob("*.png"))
-        self.assertEqual(len(files), 2)
-        for path in files:
-            self.assertEqual(path.read_bytes(), (self.root / "clipboard").read_bytes())
-            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
-
-    def test_cancel_leaves_files_and_clipboard_untouched(self):
-        self.command("slurp", "exit 1")
-        clipboard = self.root / "clipboard"
-        clipboard.write_text("existing clipboard")
-        self.assertEqual(self.capture().returncode, 0)
-        self.assertFalse(self.pictures.exists())
-        self.assertEqual(clipboard.read_text(), "existing clipboard")
-
-    def test_capture_failure_removes_empty_file_and_preserves_clipboard(self):
-        self.command("grim", "exit 1")
-        clipboard = self.root / "clipboard"
-        clipboard.write_text("existing clipboard")
-        self.assertEqual(self.capture().returncode, 1)
-        self.assertEqual(list((self.pictures / "Screenshots").iterdir()), [])
-        self.assertEqual(clipboard.read_text(), "existing clipboard")
+            config = (REPO / "dotfiles/hyprland/.config/hypr/hyprland.conf").read_text()
+            binding = "bind = SUPER SHIFT, S, exec, "
+            command = next(
+                line.removeprefix(binding)
+                for line in config.splitlines()
+                if line.startswith(binding)
+            )
+            result = subprocess.run(
+                ["/bin/sh", "-c", command],
+                env={
+                    **os.environ,
+                    "HOME": str(home),
+                    "PATH": f"{bin_dir}:{os.environ['PATH']}",
+                },
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(
+                result.stdout.splitlines(),
+                [
+                    "--output-dir",
+                    str(home / "Custom Pictures/Screenshots"),
+                ],
+            )
 
 
 class ClipboardHistoryTest(unittest.TestCase):

@@ -545,8 +545,11 @@ Provisioning does not migrate or print existing tokens. For unattended jobs,
 
 ### Hyprland
 
-Hyprland, a BSP tiling Wayland compositor, is installed from the Ubuntu archive
-as the physical monitor's session, with the `hyprland` tag. Keybindings follow
+The `hyprland` tag builds Hyprland 0.54.3, which supports the Wayland capture
+protocols HyprScreenshot needs. A local `hyprland.desktop` entry under
+`/usr/local/share/wayland-sessions` points the existing **Hyprland** GDM session
+at the newer launcher without modifying Ubuntu's package files. Accounts
+without the source build still use Ubuntu's Hyprland. Keybindings follow
 komorebi and yabai; see [window management](../misc/window-management.md).
 
 Ubuntu 26.04 packages the GUI dialog helpers as `hyprland-qtutils`. Provisioning
@@ -566,17 +569,28 @@ The managed `~/.config/hypr/hyprtoolkit.conf` sets the authentication dialog's
 dark colors, blue accents, rounded controls, and Noto Sans font. Palette edits
 apply to the next dialog without restarting the agent.
 
-Press `super + shift + s` and drag to select a screenshot area. `slurp` selects
-the area, `grim` captures it, and `wl-clipboard` copies the PNG for pasting.
-The image is also saved in your XDG Pictures directory under `Screenshots`,
-with a unique timestamped filename. Press Escape to cancel.
+Press `super + shift + s`, drag to select an area, then press Enter or choose
+**Copy and save**. HyprScreenshot saves a uniquely named, timestamped PNG to
+`~/Pictures/Screenshots` (or `Screenshots` under your configured XDG Pictures
+directory) and copies it to the clipboard using `wl-copy`. Press Escape to
+cancel.
 
-Provisioning enables GDM automatic login for your user in `/etc/gdm3/custom.conf`
-and saves Hyprland as your login session in AccountsService. GDM reads both at
-startup, so the change takes effect at the next boot; provisioning does not
-restart GDM, which would end the running desktop. To use GNOME once, log out with
-`ctrl + alt + delete` and choose Ubuntu from the session menu. GDM saves that
-choice, and the next provisioning run sets Hyprland again.
+To provision the upgrade and its keybinding together, run this from an SSH
+session or terminal:
+
+```bash
+ansible-playbook local-devbox.yml --tags hyprland,dotfiles --ask-become-pass
+```
+
+The first run builds Hyprland and HyprScreenshot from pinned sources. The
+screenshot tool uses its own toolkit and libraries, leaving Ubuntu's libraries
+in place. Once the build and config checks pass, provisioning enables GDM
+automatic login and saves **Hyprland** as the login session. It does not
+restart GDM or interrupt the running desktop. On the next boot, GDM starts the
+newer Hyprland build without a menu choice.
+
+To use **Ubuntu** temporarily, log out and choose it in GDM. The next
+provisioning run restores Hyprland as the default.
 
 Hokum is the only notification daemon. It owns
 `org.freedesktop.Notifications`, and provisioning removes

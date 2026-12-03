@@ -58,6 +58,10 @@
     - name: Configure Docker
       ansible.builtin.import_tasks: tasks/docker-setup.yml
 
+    - name: Install HyprScreenshot and a compatible Hyprland session
+      ansible.builtin.import_tasks: tasks/devbox-hyprscreenshot.yml
+      tags: [devbox, devbox-apps, install, hyprland, hyprscreenshot, devbox-session]
+
     - name: Configure dotfiles
       ansible.builtin.import_tasks: tasks/dotfiles.yml
 

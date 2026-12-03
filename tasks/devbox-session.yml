@@ -9,9 +9,6 @@
     - { option: AutomaticLoginEnable, value: "true" }
     - { option: AutomaticLogin, value: "{{ ansible_facts['user_id'] }}" }
 
-# GDM starts the session saved in AccountsService, for both automatic and
-# manual logins. Choosing another session at the login screen overwrites it
-# until the next provisioning run.
 - name: Read the saved login session
   ansible.builtin.command:
     argv:
@@ -26,7 +23,7 @@
   check_mode: false
   changed_when: false
 
-- name: Save Hyprland as the login session
+- name: Set Hyprland as the default login session
   become: true
   ansible.builtin.command:
     argv:
@@ -43,3 +40,9 @@
     - { method: SetSessionType, value: wayland, line: 1 }
   when: devbox_saved_session.stdout_lines[item.line] != 's "' ~ item.value ~ '"'
   changed_when: true
+
+- name: Remove the former Devbox Hyprland login entry
+  become: true
+  ansible.builtin.file:
+    path: /usr/share/wayland-sessions/devbox-hyprland.desktop
+    state: absent

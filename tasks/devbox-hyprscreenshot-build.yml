@@ -1,0 +1,52 @@
+- name: Check whether the component build finished
+  ansible.builtin.stat:
+    path: "{{ devbox_hypr_prefix }}/.built-{{ devbox_hypr_component.project }}"
+  register: devbox_hypr_installed
+  vars:
+    devbox_hypr_prefix: "{{ devbox_hypr_component.prefix | default(devbox_hyprscreenshot_prefix) }}"
+
+- name: Build the missing component from verified source
+  when: not devbox_hypr_installed.stat.exists
+  vars:
+    devbox_hypr_source: "{{ devbox_hypr_cache }}/{{ devbox_hypr_component.project }}-{{ devbox_hypr_component.sha256[:12] }}"
+    devbox_hypr_prefix: "{{ devbox_hypr_component.prefix | default(devbox_hyprscreenshot_prefix) }}"
+  block:
+    - name: Create a component source directory
+      ansible.builtin.file:
+        path: "{{ devbox_hypr_source }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download the checksummed component archive
+      ansible.builtin.get_url:
+        url: "https://codeload.github.com/hyprwm/{{ devbox_hypr_component.project }}/tar.gz/{{ devbox_hypr_component.ref }}"
+        checksum: "sha256:{{ devbox_hypr_component.sha256 }}"
+        dest: "{{ devbox_hypr_source }}.tar.gz"
+        mode: "0644"
+
+    - name: Extract the component archive
+      ansible.builtin.unarchive:
+        src: "{{ devbox_hypr_source }}.tar.gz"
+        dest: "{{ devbox_hypr_source }}"
+        remote_src: true
+        extra_opts: [--strip-components=1]
+
+    - name: Compile and install the component without root
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          prefix={{ devbox_hypr_prefix | quote }}
+          # FindPkgConfig can select Ubuntu's older Hyprutils from an earlier -L path.
+          if [ -f "$prefix/lib/pkgconfig/hyprutils.pc" ]; then
+            set -- "-Dpkgcfg_lib_deps_hyprutils:FILEPATH=$prefix/lib/libhyprutils.so"
+          fi
+          cmake --fresh -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_INSTALL_LIBDIR=lib \
+            -DCMAKE_INSTALL_RPATH="$prefix/lib" "$@"
+          cmake --build build --parallel 4
+          cmake --install build
+          touch "$prefix/.built-{{ devbox_hypr_component.project }}"
+        chdir: "{{ devbox_hypr_source }}"
+      changed_when: true
+      environment:
+        PKG_CONFIG_PATH: "{{ devbox_hypr_prefix }}/lib/pkgconfig"

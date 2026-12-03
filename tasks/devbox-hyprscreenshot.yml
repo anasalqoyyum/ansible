@@ -1,0 +1,173 @@
+- name: Build a Hyprland session with HyprScreenshot
+  vars:
+    devbox_hypr_cache: "{{ ansible_facts['user_dir'] }}/.cache/ansible/hypr-capture"
+    devbox_hyprland_install_dir: .local/share/devbox-hyprland/0.54.3
+    devbox_hyprland_prefix: "{{ ansible_facts['user_dir'] }}/{{ devbox_hyprland_install_dir }}"
+    devbox_hyprscreenshot_prefix: "{{ ansible_facts['user_dir'] }}/.local/share/hyprscreenshot/2f5fc54"
+    devbox_hypr_libexec: "{{ ansible_facts['user_dir'] }}/.local/libexec"
+    devbox_hypr_components:
+      - project: hyprutils
+        ref: refs/tags/v0.14.4
+        sha256: f8097938eee51ef82db73ff884f5b0780c251ef1a3c3ea28da0c19d2408013db
+      - project: hyprlang
+        ref: b2aaa231b68616025d61576592f2fb98490a2021
+        sha256: ddd12c4f4cbfdc7bd5bb3968fbcee28bf962438040af023e44e9c124ac37f9ec
+      - project: hyprgraphics
+        ref: 7bc29738ea7f4cd0b658389b5a0480a191d5ba0e
+        sha256: 50e1ca8d074766fcc53360d100c3de9865f023b9b064f7a622e111622a0da1fb
+      - project: aquamarine
+        ref: c0010aa18c4fb10a24a369cf7973bb059ac68986
+        sha256: 605ccb3d226bd33e16b4c0efffc0d65435c7061f1028c20fb7034ab827215e2a
+      - project: hyprtoolkit
+        ref: a543b335fa6fdaf660088af08848ab7bcca3382e
+        sha256: 4ac7612bb592d1129171cca5238ef2d364ef039dcf9e19e50c5aa86bd108a1bb
+      - project: hyprscreenshot
+        ref: 2f5fc54f55f38ea499747bd0bc517ec170b06bb5
+        sha256: bbb458761056edc648438b238b1da8db53ca13361a839df3f3bbecbd0346aaea
+      - project: Hyprland
+        ref: refs/tags/v0.54.3
+        sha256: 4bc4b870e7c7529006c6c3782695e446df915851b941f9866adfe9f8c4ed445b
+        prefix: "{{ devbox_hyprland_prefix }}"
+  block:
+    - name: Install Hyprland and HyprScreenshot build dependencies
+      become: true
+      ansible.builtin.apt:
+        name:
+          - build-essential
+          - cmake
+          - pkg-config
+          - hyprwayland-scanner
+          - hyprwire-scanner
+          - hyprland-protocols
+          - hwdata
+          - libhyprcursor-dev
+          - libhyprutils-dev
+          - libhyprgraphics-dev
+          - libhyprlang-dev
+          - libhyprwire-dev
+          - libaquamarine-dev
+          - libudis86-dev
+          - libtomlplusplus-dev
+          - libglaze-dev
+          - libpixman-1-dev
+          - libdrm-dev
+          - libxkbcommon-dev
+          - libgles-dev
+          - libegl-dev
+          - libgl-dev
+          - libopengl-dev
+          - libiniparser-dev
+          - libgbm-dev
+          - libpango1.0-dev
+          - libwayland-dev
+          - wayland-protocols
+          - libabsl-dev
+          - libseat-dev
+          - libinput-dev
+          - libudev-dev
+          - libdisplay-info-dev
+          - libjpeg-dev
+          - libwebp-dev
+          - libmagic-dev
+          - libpng-dev
+          - librsvg2-dev
+          - libcairo2-dev
+          - uuid-dev
+          - libxcursor-dev
+          - libglib2.0-dev
+          - libre2-dev
+          - libmuparser-dev
+          - libxcb-render0-dev
+          - libxcb-xfixes0-dev
+          - libxcb-icccm4-dev
+          - libxcb-composite0-dev
+          - libxcb-res0-dev
+          - libxcb-errors-dev
+          - wl-clipboard
+          - xdg-user-dirs
+        state: present
+        install_recommends: false
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Build the pinned Hyprland and HyprScreenshot components
+      ansible.builtin.include_tasks:
+        file: devbox-hyprscreenshot-build.yml
+        apply:
+          tags: [devbox, devbox-apps, install, hyprland, hyprscreenshot, devbox-session]
+      loop: "{{ devbox_hypr_components }}"
+      loop_control:
+        loop_var: devbox_hypr_component
+        label: "{{ devbox_hypr_component.project }}"
+      when: not ansible_check_mode
+
+    - name: Verify the upgraded Hyprland accepts the managed config
+      ansible.builtin.command:
+        argv:
+          - "{{ devbox_hyprland_prefix }}/bin/Hyprland"
+          - --verify-config
+          - --config
+          - "{{ playbook_dir }}/dotfiles/hyprland/.config/hypr/hyprland.conf"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Verify HyprScreenshot starts with its private libraries
+      ansible.builtin.command:
+        argv: ["{{ devbox_hyprscreenshot_prefix }}/bin/hyprscreenshot", --help]
+      environment:
+        LD_BIND_NOW: "1"
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Create Hyprland and HyprScreenshot launcher directory
+      ansible.builtin.file:
+        path: "{{ devbox_hypr_libexec }}"
+        state: directory
+        mode: "0755"
+
+    - name: Select the user-local HyprScreenshot binary
+      ansible.builtin.file:
+        src: "{{ devbox_hyprscreenshot_prefix }}/bin/hyprscreenshot"
+        dest: "{{ devbox_hypr_libexec }}/hyprscreenshot"
+        state: link
+        force: true
+      when: not ansible_check_mode
+
+    - name: Install the versioned Hyprland launcher
+      become: true
+      ansible.builtin.copy:
+        dest: /usr/local/bin/start-devbox-hyprland
+        owner: root
+        group: root
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          bin="$HOME/{{ devbox_hyprland_install_dir }}/bin"
+          if [ -x "$bin/start-hyprland" ] && [ -x "$bin/Hyprland" ]; then
+            export PATH="$bin:$PATH"
+            exec "$bin/start-hyprland" --path "$bin/Hyprland" "$@"
+          fi
+          exec /usr/bin/start-hyprland "$@"
+      when: not ansible_check_mode
+
+    - name: Create the local Wayland session directory
+      become: true
+      ansible.builtin.file:
+        path: /usr/local/share/wayland-sessions
+        state: directory
+        mode: "0755"
+
+    - name: Point the Hyprland login entry at the upgraded launcher
+      become: true
+      ansible.builtin.copy:
+        dest: /usr/local/share/wayland-sessions/hyprland.desktop
+        mode: "0644"
+        content: |
+          [Desktop Entry]
+          Name=Hyprland
+          Type=Application
+          DesktopNames=Hyprland
+          Exec=/usr/local/bin/start-devbox-hyprland
+      when: not ansible_check_mode
