@@ -9,6 +9,7 @@
 *.retry
 *.retry.txt
 .ansible/
+/filter_plugins/__pycache__/
 
 # local planning artifacts
 .opencode/

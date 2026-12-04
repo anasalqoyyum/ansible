@@ -22,14 +22,18 @@ ansible-playbook local-linux.yml --tags t3code \
   -e install_t3_wsl=true --ask-become-pass
 ```
 
-The task installs/reconciles `t3code.service`, enables user lingering, and writes
-these entries to `~/.t3/service.env`, preserving other entries:
+The task installs/reconciles `t3code.service`, enables user lingering, and sets
+these entries in `~/.t3/service.env`:
 
 ```dotenv
 T3CODE_PORT=3775
-T3CODE_HOST=127.0.0.1
-T3CODE_LAN=false
+T3CODE_LAN=true
 ```
+
+Ansible removes any `T3CODE_HOST` assignment because it overrides LAN mode.
+This also migrates existing loopback-only installations. Other environment
+entries remain unchanged. The task restarts the service when these settings
+change.
 
 A systemd drop-in adds the user tool PATH so Codex, Claude, and mise-managed Node
 remain available. The official installer owns the generated service unit.
@@ -44,7 +48,37 @@ start the distro at Windows login. Restart after changing the port or PATH:
 systemctl --user restart t3code.service
 ```
 
+## Connect directly over the LAN
+
+Use WSL 2 mirrored networking. Follow the
+[Hyper-V firewall instructions](../PREREQUISITES.md#allow-through-hyper-v-firewall)
+to allow inbound TCP port 3775 on Windows.
+
+The playbook enables LAN mode and removes the explicit host override. After
+applying it, check that the service listens beyond loopback:
+
+```bash
+ss -ltnp 'sport = :3775'
+```
+
+From another machine on the LAN, use the Windows host's LAN IP address:
+
+```bash
+curl -fsS "http://<windows-lan-ip>:3775/.well-known/t3/environment"
+```
+
+Open `http://<windows-lan-ip>:3775/pair` or pair a native client with a fresh
+token from `~/.local/bin/t3 pair`. Direct HTTP is unencrypted. Use a trusted LAN
+and restrict the firewall rule to that network. For HTTPS, use the Tailscale
+route below.
+
 ## Expose WSL through Windows Tailscale
+
+LAN mode also accepts loopback connections, so Windows Tailscale Serve can
+continue forwarding HTTPS to `127.0.0.1:3775`. Both access paths can coexist.
+If you only need tailnet access, leave the inbound Hyper-V rule for port 3775
+closed and check that no broader rule allows LAN traffic. Direct LAN HTTP
+bypasses Tailscale access controls and TLS.
 
 In Windows PowerShell, first confirm that Ubuntu WSL responds locally and inspect
 the existing Serve routes:

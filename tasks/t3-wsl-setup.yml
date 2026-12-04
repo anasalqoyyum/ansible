@@ -1,5 +1,13 @@
 - name: Configure the T3 Code user service
   become: false
+  vars:
+    t3_wsl_applied_revision_file: "{{ ansible_facts['user_dir'] }}/.cache/ansible/t3code-wsl/applied-revision"
+    t3_wsl_path_override_file: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/t3code.service.d/10-user-path.conf"
+    t3_wsl_service_revision: |
+      {{ t3_wsl_home }}
+      {% for config_file in t3_wsl_service_files.results %}
+      {{ config_file.stat.inode }} {{ config_file.stat.ctime }} {{ config_file.stat.checksum }}
+      {% endfor %}
   environment:
     PATH: "{{ t3_wsl_service_path }}"
     XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
@@ -68,19 +76,30 @@
         path: "{{ t3_wsl_home }}"
       register: t3_wsl_home_directory
 
-    - name: Pin the T3 service to its loopback port
-      ansible.builtin.lineinfile:
-        path: "{{ t3_wsl_home }}/service.env"
-        regexp: "^{{ item.key }}="
-        line: "{{ item.key }}={{ item.value }}"
-        create: true
-        mode: "0600"
-      loop:
-        - { key: T3CODE_PORT, value: "{{ t3_wsl_port }}" }
-        - { key: T3CODE_HOST, value: "127.0.0.1" }
-        - { key: T3CODE_LAN, value: "false" }
-      register: t3_wsl_environment
+    - name: Configure the T3 service port and LAN access
       when: not ansible_check_mode or t3_wsl_home_directory.stat.exists
+      block:
+        - name: Check for the T3 service environment
+          ansible.builtin.stat:
+            path: "{{ t3_wsl_home }}/service.env"
+            follow: true
+          register: t3_wsl_environment_file
+
+        - name: Read the T3 service environment
+          ansible.builtin.slurp:
+            src: "{{ t3_wsl_home }}/service.env"
+          register: t3_wsl_previous_environment
+          no_log: true
+          when: t3_wsl_environment_file.stat.exists
+
+        - name: Save LAN settings and remove T3 host overrides
+          ansible.builtin.copy:
+            content: "{{ t3_wsl_previous_environment.content | default('') | b64decode | t3_wsl_service_env(t3_wsl_port) }}"
+            dest: "{{ t3_wsl_home }}/service.env"
+            follow: true
+            mode: "0600"
+          diff: false
+          no_log: true
 
     - name: Check whether the service drop-in directory exists during a dry run
       ansible.builtin.stat:
@@ -90,9 +109,8 @@
     - name: Give the T3 service access to user-installed provider commands
       ansible.builtin.template:
         src: t3-wsl/10-user-path.conf.j2
-        dest: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/t3code.service.d/10-user-path.conf"
+        dest: "{{ t3_wsl_path_override_file }}"
         mode: "0644"
-      register: t3_wsl_path_override
       when: not ansible_check_mode or t3_wsl_drop_in_directory.stat.exists
 
     - name: Install or reconcile the official T3 user service
@@ -121,14 +139,34 @@
         - not ansible_check_mode
         - not t3_wsl_linger.stat.exists
 
+    # Include file identity so restoring prior contents after drift still causes a restart.
+    - name: Read the current T3 service configuration revision
+      ansible.builtin.stat:
+        path: "{{ item }}"
+        follow: true
+      loop:
+        - "{{ t3_wsl_home }}/service.env"
+        - "{{ t3_wsl_path_override_file }}"
+      register: t3_wsl_service_files
+      when: not ansible_check_mode
+
+    - name: Check the last successfully applied T3 service configuration
+      ansible.builtin.stat:
+        path: "{{ t3_wsl_applied_revision_file }}"
+        checksum_algorithm: sha256
+      register: t3_wsl_applied_revision
+      when: not ansible_check_mode
+
     - name: Enable and start the T3 user service
       ansible.builtin.systemd_service:
         name: t3code.service
         scope: user
         daemon_reload: true
         enabled: true
-        state: "{{ 'restarted' if t3_wsl_environment.changed or t3_wsl_path_override.changed else 'started' }}"
+        state: "{{ 'restarted' if t3_wsl_restart_needed else 'started' }}"
       when: not ansible_check_mode
+      vars:
+        t3_wsl_restart_needed: "{{ (t3_wsl_service_revision | hash('sha256')) != (t3_wsl_applied_revision.stat.checksum | default('')) }}"
 
     - name: Wait for the fixed T3 port
       ansible.builtin.wait_for:
@@ -147,4 +185,11 @@
         - t3_wsl_descriptor.json.platform.os | default('') == 'linux'
       retries: 30
       delay: 2
+      when: not ansible_check_mode
+
+    - name: Record the successfully applied T3 service configuration
+      ansible.builtin.copy:
+        content: "{{ t3_wsl_service_revision }}"
+        dest: "{{ t3_wsl_applied_revision_file }}"
+        mode: "0600"
       when: not ansible_check_mode

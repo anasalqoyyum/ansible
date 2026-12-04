@@ -82,7 +82,7 @@ Optional WSL OpenSSH server setup:
 INSTALL_OPENSSH_SERVER_WSL=true bash run-linux.sh
 ```
 
-This installs `openssh-server`, enables `ssh.socket`, and verifies that port 22 is listening. It is disabled by default.
+This installs `openssh-server`, enables `ssh.socket`, and verifies that port 22 is listening. It is disabled by default. For direct LAN access in mirrored mode, see [Allow through Hyper-V firewall](PREREQUISITES.md#allow-through-hyper-v-firewall).
 
 Optional standalone T3 Code service on WSL:
 
@@ -90,9 +90,11 @@ Optional standalone T3 Code service on WSL:
 INSTALL_T3_WSL=true bash run-linux.sh --tags t3code
 ```
 
-This installs or updates to the latest T3 nightly and runs its user service on loopback port 3775.
-See [docs/t3-wsl.md](docs/t3-wsl.md) for the desktop migration, Windows Tailscale
-HTTPS route, pairing, and validation commands.
+This installs or updates to the latest T3 nightly and runs its user service on
+port 3775 with LAN access enabled. It removes explicit host overrides so LAN
+mode takes effect. Windows Tailscale Serve can still use the loopback endpoint.
+See [docs/t3-wsl.md](docs/t3-wsl.md) for direct LAN access, desktop migration,
+the Windows Tailscale HTTPS route, pairing, and validation commands.
 
 ## Useful Playbook Commands
 
