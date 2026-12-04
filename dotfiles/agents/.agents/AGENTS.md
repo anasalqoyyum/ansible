@@ -69,6 +69,7 @@ Revisit an approved decision only when new information changes its scope, stakes
 
 - Follow the repository's declared package manager and execution workflow. Otherwise use `pnpm` for JavaScript and TypeScript, and `uv` for Python. If `pnpm` is missing and Corepack is available, try `corepack enable`.
 - Prefer `rg` and `rg --files`. Include hidden or ignored paths when they are in scope.
+- Use installed local CLIs instead of MCP or host-provided equivalents when a CLI covers the task, such as `gh`, `bkt`, `jira`, and `confluence`. Fall back to another tool only when the CLI is unavailable, cannot perform the operation, or the user or a specific instruction asks for it.
 - Type checking, linting, formatting, static analysis, unit tests, and E2E tests are allowed. Prioritize targeted correctness and safety checks; build when it adds useful validation. Prefer LSP-based checks when available.
 - Start development or production processes only when explicitly requested or required by a test. Stop test processes when the test finishes.
 - Treat generated files and build or release artifacts as read-only. Regenerate outdated output with the repository's documented generator and report generation failures.
@@ -103,6 +104,7 @@ Before editing a file changed since you inspected it, re-read it and preserve it
 ## Git operations
 
 - Read-only Git inspection is allowed. Change Git state only when the user requests the operation directly or through a workflow that includes it.
+- Infer the forge from the Git remote and use `gh` for GitHub or `bkt` for Bitbucket for PRs, reviews, checks, and issues.
 - Use concise Conventional Commits with a scope naming the affected area, such as `fix(content): grammar fixes in about page`.
 
 ## WSL paths

@@ -1,6 +1,6 @@
 ---
 name: bkt-jira-pr
-description: Open Bitbucket pull requests with bkt while coordinating pr and optional Jira status updates. Use when the user asks to create or open a PR through bkt. Include a Jira key from the request or branch in the PR title and move that issue to Review after successful non-draft PR creation; preserve the ordinary PR workflow without Jira calls when no ticket key exists.
+description: Open Bitbucket pull requests with bkt while coordinating pr and optional Jira status updates. Use when creating or opening a PR in a Bitbucket repository or through bkt. Include a Jira key from the request or branch in the PR title and move that issue to Review after successful non-draft PR creation; preserve the ordinary PR workflow without Jira calls when no ticket key exists.
 ---
 
 # Bitbucket Jira PR
