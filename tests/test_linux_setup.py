@@ -257,32 +257,32 @@ class LinuxSetupTest(unittest.TestCase):
                 self.assertEqual(install["name"], "cuda-toolkit-13-3")
                 self.assertEqual(install["state"], "latest")
 
-    def test_t3_service_port_preserves_network_settings(self):
+    def test_t3_service_enables_lan_and_removes_host_override(self):
         home = self.root / ".t3"
         home.mkdir()
         env_file = home / "service.env"
-        task = next(
+        tasks = [
             task
             for task in self.tasks("t3-wsl-setup.yml")[0]["block"]
             if task.get("ansible.builtin.lineinfile", {}).get("path")
             == "{{ t3_wsl_home }}/service.env"
-        )
+        ]
         variables = {"t3_wsl_home": str(home), "t3_wsl_port": 3775}
-        self.play([task], variables)
-        self.assertEqual(env_file.read_text(), "T3CODE_PORT=3775\n")
+        self.play(tasks, variables)
+        self.assertEqual(env_file.read_text(), "T3CODE_PORT=3775\nT3CODE_LAN=true\n")
+        self.assertEqual(env_file.stat().st_mode & 0o777, 0o600)
 
         env_file.write_text(
             "T3CODE_PORT=3773\nT3CODE_HOST=127.0.0.1\nT3CODE_LAN=false\n"
+            "T3CODE_HOST=192.168.1.10\nCUSTOM_SETTING=keep\n"
         )
-        self.play([task], variables)
-        self.assertEqual(
-            env_file.read_text(),
-            "T3CODE_PORT=3775\nT3CODE_HOST=127.0.0.1\nT3CODE_LAN=false\n",
-        )
+        self.play(tasks, variables)
+        expected = "T3CODE_PORT=3775\nT3CODE_LAN=true\nCUSTOM_SETTING=keep\n"
+        self.assertEqual(env_file.read_text(), expected)
 
-        env_file.write_text("T3CODE_PORT=3773\nT3CODE_LAN=true\n")
-        self.play([task], variables)
-        self.assertEqual(env_file.read_text(), "T3CODE_PORT=3775\nT3CODE_LAN=true\n")
+        output = self.play(tasks, variables)
+        self.assertIn("changed=0", output)
+        self.assertEqual(env_file.read_text(), expected)
 
     def test_cuda_rejects_unsupported_release_before_downloads(self):
         variables = yaml.safe_load((REPO / "local-linux.yml").read_text())[0]["vars"]
