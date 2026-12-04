@@ -257,6 +257,33 @@ class LinuxSetupTest(unittest.TestCase):
                 self.assertEqual(install["name"], "cuda-toolkit-13-3")
                 self.assertEqual(install["state"], "latest")
 
+    def test_t3_service_port_preserves_network_settings(self):
+        home = self.root / ".t3"
+        home.mkdir()
+        env_file = home / "service.env"
+        task = next(
+            task
+            for task in self.tasks("t3-wsl-setup.yml")[0]["block"]
+            if task.get("ansible.builtin.lineinfile", {}).get("path")
+            == "{{ t3_wsl_home }}/service.env"
+        )
+        variables = {"t3_wsl_home": str(home), "t3_wsl_port": 3775}
+        self.play([task], variables)
+        self.assertEqual(env_file.read_text(), "T3CODE_PORT=3775\n")
+
+        env_file.write_text(
+            "T3CODE_PORT=3773\nT3CODE_HOST=127.0.0.1\nT3CODE_LAN=false\n"
+        )
+        self.play([task], variables)
+        self.assertEqual(
+            env_file.read_text(),
+            "T3CODE_PORT=3775\nT3CODE_HOST=127.0.0.1\nT3CODE_LAN=false\n",
+        )
+
+        env_file.write_text("T3CODE_PORT=3773\nT3CODE_LAN=true\n")
+        self.play([task], variables)
+        self.assertEqual(env_file.read_text(), "T3CODE_PORT=3775\nT3CODE_LAN=true\n")
+
     def test_cuda_rejects_unsupported_release_before_downloads(self):
         variables = yaml.safe_load((REPO / "local-linux.yml").read_text())[0]["vars"]
         tasks = self.sandbox(self.tasks("cuda-wsl-setup.yml"))
