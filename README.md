@@ -90,7 +90,9 @@ Optional standalone T3 Code service on WSL:
 INSTALL_T3_WSL=true bash run-linux.sh --tags t3code
 ```
 
-This installs or updates to the latest T3 nightly and runs its user service on port 3775 without overriding network binding settings.
+This installs or updates to the latest T3 nightly and runs its user service on
+port 3775 with LAN access enabled. It removes explicit host overrides so LAN
+mode takes effect. Windows Tailscale Serve can still use the loopback endpoint.
 See [docs/t3-wsl.md](docs/t3-wsl.md) for direct LAN access, desktop migration,
 the Windows Tailscale HTTPS route, pairing, and validation commands.
 
