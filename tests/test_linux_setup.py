@@ -281,9 +281,15 @@ class LinuxSetupTest(unittest.TestCase):
             "T3CODE_LAN=true\nexport T3CODE_LAN = false\n"
             "  export T3CODE_HOST = 127.0.0.1\nT3CODE_HOST=192.168.1.10\n"
             + unrelated
+            + "T3CODE_HOST= \nCUSTOM_AFTER_EMPTY_HOST=keep\n"
+            "CUSTOM_EMPTY= \nT3CODE_HOST=127.0.0.1\n"
         )
         self.play(tasks, variables)
-        expected = "T3CODE_PORT=3775\nT3CODE_LAN=true\n" + unrelated
+        expected = (
+            "T3CODE_PORT=3775\nT3CODE_LAN=true\n"
+            + unrelated
+            + "CUSTOM_AFTER_EMPTY_HOST=keep\nCUSTOM_EMPTY= \n"
+        )
         self.assertEqual(env_file.read_text(), expected)
 
         output = self.play(tasks, variables)

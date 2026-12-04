@@ -12,11 +12,10 @@ def t3_wsl_service_env(contents, port):
     while (assignment := ASSIGNMENT.search(contents, cursor)) is not None:
         result.append(contents[cursor:assignment.start()])
         key = assignment[1].strip(" \t").removeprefix("export ").lstrip(" \t")
-        value_start = assignment.end()
-        # Node's dotenv parser can skip newlines after an initial space or tab.
+        value_end = value_start = assignment.end()
+        # Only let whitespace cross an assignment boundary to reach a quoted value.
         if contents.startswith((" ", "\t"), value_start):
             value_start = VALUE_WHITESPACE.match(contents, value_start).end()
-        value_end = value_start
         quote = contents[value_start:value_start + 1]
         if quote in ('"', "'", "`"):
             closing = contents.find(quote, value_start + 1)
