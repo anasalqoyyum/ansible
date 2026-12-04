@@ -67,6 +67,74 @@ Then reopen Ubuntu.
 make sync-dotfiles-windows
 ```
 
+### Allow through Hyper-V firewall
+
+For direct access to WSL services from another machine on the LAN, use mirrored
+networking on Windows 11 22H2 or later. Set the following in
+`%UserProfile%\.wslconfig` and run `wsl --shutdown` in PowerShell if you change it:
+
+```ini
+[wsl2]
+networkingMode=mirrored
+```
+
+Reopen WSL and confirm `wslinfo --networking-mode` reports `mirrored`.
+The Linux playbook checks service availability on loopback, but does not configure
+the Windows Hyper-V firewall.
+
+Run the rules for the services you want to expose from Administrator PowerShell.
+Replace the example subnet with your trusted LAN subnet, and use your configured
+T3 Code port if it differs from 3775.
+
+OpenSSH:
+
+```powershell
+New-NetFirewallHyperVRule `
+  -Name "WSL-SSH" `
+  -DisplayName "WSL SSH" `
+  -Direction Inbound `
+  -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' `
+  -Protocol TCP `
+  -LocalPorts 22 `
+  -RemoteAddresses '192.168.1.0/24' `
+  -Action Allow
+```
+
+T3 Code:
+
+```powershell
+New-NetFirewallHyperVRule `
+  -Name "WSL-T3Code" `
+  -DisplayName "WSL T3 Code" `
+  -Direction Inbound `
+  -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' `
+  -Protocol TCP `
+  -LocalPorts 3775 `
+  -RemoteAddresses '192.168.1.0/24' `
+  -Action Allow
+```
+
+No WSL restart or port proxy is needed after adding these rules. Use `ipconfig`
+in Windows to find its LAN IP. In WSL, verify that SSH is listening on a
+non-loopback address with `sudo ss -lntp 'sport = :22'`. If Windows also runs
+OpenSSH on port 22, check for a port conflict with
+`Get-NetTCPConnection -LocalPort 22 -State Listen` in PowerShell.
+
+From a separate LAN machine, replace `192.168.1.105` with the Windows LAN IP
+and `<user>` with the WSL username:
+
+```bash
+ssh -o ConnectTimeout=5 "<user>@192.168.1.105"
+```
+
+For key authentication, add the client's public key to the WSL user's
+`~/.ssh/authorized_keys`. For T3 Code, follow the
+[LAN binding and pairing instructions](docs/t3-wsl.md#connect-directly-over-the-lan).
+Opening a firewall port does not change an application's listening address.
+
+See [Microsoft's WSL networking documentation](https://learn.microsoft.com/en-us/windows/wsl/networking)
+for the Hyper-V firewall and mirrored mode.
+
 ### Rerun after upgrading Ubuntu
 
 After upgrading Ubuntu 24.04 to 26.04 LTS and restarting WSL, rerun:
