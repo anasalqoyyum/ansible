@@ -362,6 +362,36 @@ silently install an older build. Rerunning the task installs the newest nightly
 from that release query; T3 Code can also update itself between provisioning runs.
 Applications are installed but not launched, and no scheduled Ansible job updates them.
 
+### Optional T3 Code access from the LAN
+
+Run these steps on the native Ubuntu devbox, not in WSL. The T3 Code install
+leaves inbound access unchanged. Open the port manually only on a trusted LAN.
+
+With T3 Code running, check its listening address and your LAN settings:
+
+```bash
+ss -ltn 'sport = :3773'
+ip -br -4 address
+ip -4 route show scope link
+```
+
+The listener must include the devbox's LAN address. `0.0.0.0:3773` works for
+IPv4; `127.0.0.1:3773` does not. A firewall rule cannot make a loopback-only
+listener reachable from another machine.
+
+The example below uses Wi-Fi interface `wlp3s0`, devbox IP `192.168.1.159`,
+and LAN subnet `192.168.1.0/24`. Replace them with your own values. If T3 Code
+uses a different port, substitute it in the commands and URL.
+
+```bash
+sudo ufw allow in on wlp3s0 from 192.168.1.0/24 to 192.168.1.159 port 3773 proto tcp
+sudo ufw status verbose
+```
+
+Open `http://192.168.1.159:3773` from another machine on the LAN to verify
+access. Do not forward this port on your router. To remove the rule, rerun the
+same command with `ufw delete allow` instead of `ufw allow`.
+
 ### T3 agent memory and swap
 
 Apply this after [initial bootstrap](#initial-bootstrap). On the 16 GiB devbox,
