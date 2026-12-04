@@ -25,6 +25,7 @@ class LinuxSetupTest(unittest.TestCase):
         self.env = {
             **os.environ,
             "ANSIBLE_CONFIG": str(config),
+            "ANSIBLE_FILTER_PLUGINS": str(REPO / "filter_plugins"),
             "ANSIBLE_HOME": str(self.root / "ansible"),
             "ANSIBLE_LOCAL_TEMP": str(self.root / "local"),
             "ANSIBLE_REMOTE_TEMP": str(self.root / "remote"),
@@ -264,25 +265,80 @@ class LinuxSetupTest(unittest.TestCase):
         tasks = [
             task
             for task in self.tasks("t3-wsl-setup.yml")[0]["block"]
-            if task.get("ansible.builtin.lineinfile", {}).get("path")
-            == "{{ t3_wsl_home }}/service.env"
+            if task["name"] == "Configure the T3 service port and LAN access"
         ]
         variables = {"t3_wsl_home": str(home), "t3_wsl_port": 3775}
         self.play(tasks, variables)
         self.assertEqual(env_file.read_text(), "T3CODE_PORT=3775\nT3CODE_LAN=true\n")
         self.assertEqual(env_file.stat().st_mode & 0o777, 0o600)
 
+        unrelated = (
+            "# user settings\n"
+            "CUSTOM_SETTING= \n\"first line\nT3CODE_HOST=keep\nT3CODE_LAN=false\nlast line\"\n"
+        )
         env_file.write_text(
-            "T3CODE_PORT=3773\nT3CODE_HOST=127.0.0.1\nT3CODE_LAN=false\n"
-            "T3CODE_HOST=192.168.1.10\nCUSTOM_SETTING=keep\n"
+            "T3CODE_PORT=3775\nexport T3CODE_PORT = 3773\n"
+            "T3CODE_LAN=true\nexport T3CODE_LAN = false\n"
+            "  export T3CODE_HOST = 127.0.0.1\nT3CODE_HOST=192.168.1.10\n"
+            + unrelated
         )
         self.play(tasks, variables)
-        expected = "T3CODE_PORT=3775\nT3CODE_LAN=true\nCUSTOM_SETTING=keep\n"
+        expected = "T3CODE_PORT=3775\nT3CODE_LAN=true\n" + unrelated
         self.assertEqual(env_file.read_text(), expected)
 
         output = self.play(tasks, variables)
         self.assertIn("changed=0", output)
         self.assertEqual(env_file.read_text(), expected)
+
+    def test_t3_service_retries_a_failed_restart(self):
+        home = self.root / ".t3"
+        home.mkdir()
+        cache = self.root / ".cache" / "ansible" / "t3code-wsl"
+        cache.mkdir(parents=True)
+        revision = cache / "applied-revision"
+        drop_in = self.root / ".config" / "systemd" / "user" / "t3code.service.d" / "10-user-path.conf"
+        drop_in.parent.mkdir(parents=True)
+        drop_in.write_text("[Service]\nEnvironment=PATH=/usr/bin\n")
+        service = self.tasks("t3-wsl-setup.yml")[0]
+        state_tasks = [
+            task
+            for task in service["block"]
+            if task["name"] in {
+                "Configure the T3 service port and LAN access",
+                "Read the current T3 service configuration revision",
+                "Check the last successfully applied T3 service configuration",
+                "Enable and start the T3 user service",
+                "Record the successfully applied T3 service configuration",
+            }
+        ]
+        variables = {
+            "ansible_facts": {"user_dir": str(self.root)},
+            "t3_wsl_home": str(home),
+            "t3_wsl_port": 3775,
+            **service["vars"],
+        }
+        failed_tasks = copy.deepcopy(state_tasks)
+        restart = next(task for task in failed_tasks if "ansible.builtin.systemd_service" in task)
+        del restart["ansible.builtin.systemd_service"]
+        restart["ansible.builtin.fail"] = {"msg": "Simulated service restart failure"}
+        recorded_tasks = self.sandbox(state_tasks)
+        self.play(recorded_tasks, variables)
+        self.assertEqual(self.recorded("Enable and start the T3 user service")["state"], "restarted")
+        applied = revision.read_text()
+
+        env_file = home / "service.env"
+        env_file.write_text("T3CODE_PORT=3775\nT3CODE_LAN=false\n")
+        output = self.play(failed_tasks, variables, success=False)
+        self.assertIn("Simulated service restart failure", output)
+        self.assertEqual(env_file.read_text(), "T3CODE_PORT=3775\nT3CODE_LAN=true\n")
+        self.assertEqual(revision.read_text(), applied)
+
+        self.play(recorded_tasks, variables)
+        self.assertEqual(self.recorded("Enable and start the T3 user service")["state"], "restarted")
+        self.assertNotEqual(revision.read_text(), applied)
+
+        self.play(recorded_tasks, variables)
+        self.assertEqual(self.recorded("Enable and start the T3 user service")["state"], "started")
 
     def test_cuda_rejects_unsupported_release_before_downloads(self):
         variables = yaml.safe_load((REPO / "local-linux.yml").read_text())[0]["vars"]
