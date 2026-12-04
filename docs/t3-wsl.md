@@ -22,14 +22,16 @@ ansible-playbook local-linux.yml --tags t3code \
   -e install_t3_wsl=true --ask-become-pass
 ```
 
-The task installs/reconciles `t3code.service`, enables user lingering, and writes
-these entries to `~/.t3/service.env`, preserving other entries:
+The task installs/reconciles `t3code.service`, enables user lingering, and sets
+the port in `~/.t3/service.env`, preserving other entries:
 
 ```dotenv
 T3CODE_PORT=3775
-T3CODE_HOST=127.0.0.1
-T3CODE_LAN=false
 ```
+
+Ansible does not set `T3CODE_HOST` or `T3CODE_LAN`. Existing installations retain
+their network settings, including the loopback settings written by older
+versions of this task.
 
 A systemd drop-in adds the user tool PATH so Codex, Claude, and mise-managed Node
 remain available. The official installer owns the generated service unit.
@@ -44,7 +46,44 @@ start the distro at Windows login. Restart after changing the port or PATH:
 systemctl --user restart t3code.service
 ```
 
+## Connect directly over the LAN
+
+Use WSL 2 mirrored networking. Follow the
+[Hyper-V firewall instructions](../PREREQUISITES.md#allow-through-hyper-v-firewall)
+to allow inbound TCP port 3775 on Windows.
+
+In WSL, edit `~/.t3/service.env`. Remove any `T3CODE_HOST` assignment so it does
+not override LAN mode, and set:
+
+```dotenv
+T3CODE_PORT=3775
+T3CODE_LAN=true
+```
+
+Restart the service and check that it listens beyond loopback:
+
+```bash
+systemctl --user restart t3code.service
+ss -ltnp 'sport = :3775'
+```
+
+From another machine on the LAN, use the Windows host's LAN IP address:
+
+```bash
+curl -fsS "http://<windows-lan-ip>:3775/.well-known/t3/environment"
+```
+
+Open `http://<windows-lan-ip>:3775/pair` or pair a native client with a fresh
+token from `~/.local/bin/t3 pair`. Direct HTTP is unencrypted. Use a trusted LAN
+and restrict the firewall rule to that network. For HTTPS, use the Tailscale
+route below.
+
 ## Expose WSL through Windows Tailscale
+
+If only Tailscale access is needed, keep the WSL service on loopback. Set
+`T3CODE_HOST=127.0.0.1` and `T3CODE_LAN=false` in `~/.t3/service.env`, then
+restart `t3code.service`. No inbound LAN rule for port 3775 is needed for this
+route.
 
 In Windows PowerShell, first confirm that Ubuntu WSL responds locally and inspect
 the existing Serve routes:
