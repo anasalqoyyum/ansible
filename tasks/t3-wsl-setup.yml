@@ -68,17 +68,13 @@
         path: "{{ t3_wsl_home }}"
       register: t3_wsl_home_directory
 
-    - name: Pin the T3 service to its loopback port
+    - name: Pin the T3 service port
       ansible.builtin.lineinfile:
         path: "{{ t3_wsl_home }}/service.env"
-        regexp: "^{{ item.key }}="
-        line: "{{ item.key }}={{ item.value }}"
+        regexp: "^T3CODE_PORT="
+        line: "T3CODE_PORT={{ t3_wsl_port }}"
         create: true
         mode: "0600"
-      loop:
-        - { key: T3CODE_PORT, value: "{{ t3_wsl_port }}" }
-        - { key: T3CODE_HOST, value: "127.0.0.1" }
-        - { key: T3CODE_LAN, value: "false" }
       register: t3_wsl_environment
       when: not ansible_check_mode or t3_wsl_home_directory.stat.exists
 
