@@ -224,6 +224,26 @@
     - dotfiles
     - stow
 
+- name: Prune retired repo-managed skills
+  ansible.builtin.command:
+    argv: >-
+      {{ [
+        ansible_playbook_python,
+        playbook_dir ~ '/utils/prune-dotfile-skills.py',
+        '--source', playbook_dir ~ '/dotfiles/agents/.agents/skills',
+        '--home', lookup('env', 'HOME')
+      ] + (['--dry-run'] if ansible_check_mode else []) }}
+  register: dotfiles_skill_prune
+  changed_when: >-
+    dotfiles_skill_prune.stdout_lines
+    | select('match', '^(Would |Removed |Unlinked |Recorded )') | list | length > 0
+  check_mode: false
+  delegate_to: localhost
+  tags:
+    - install
+    - dotfiles
+    - stow
+
 - name: Check for a standalone Claude BrowserSkill copy
   ansible.builtin.stat:
     path: "{{ lookup('env', 'HOME') }}/.claude/skills/browser-skill"

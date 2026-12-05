@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import stat
@@ -250,6 +251,133 @@ class DotfilesTest(unittest.TestCase):
             self.sync()
             self.assertEqual(os.readlink(skills), "../.dotfiles/agents/.agents/skills")
             self.assertEqual((skills / "new/SKILL.md").read_text(), "new\n")
+
+    def test_ansible_prunes_only_unchanged_retired_skills_and_their_claude_links(self):
+        self.env["STOW_FOLDERS"] = "agents"
+        source = self.source / "agents/.agents/skills"
+        for name in ("retired", "edited", "link-replaced"):
+            self.write(source / name / "SKILL.md", "repo skill\n")
+
+        utils = self.source.parent / "utils"
+        utils.mkdir()
+        for helper in ("preserve-local-dotfiles.py", "prune-dotfile-skills.py"):
+            shutil.copy(REPO / "utils" / helper, utils)
+        names = {
+            "Ensure .dotfiles directory exists",
+            "Preserve local state behind legacy directory symlinks",
+            "Sync dotfiles from repo (idempotent)",
+            "Preview dotfiles sync changes in check mode",
+            "Make scripts executable",
+            "Run stow to create symlinks",
+            "Ensure Claude skills directory exists",
+            "Prune retired repo-managed skills",
+            "Find shared agent skills",
+            "Link shared agent skills into Claude skills",
+        }
+        playbook = self.source.parent / "test-skills.yml"
+        playbook.write_text(
+            yaml.safe_dump(
+                [
+                    {
+                        "hosts": "localhost",
+                        "connection": "local",
+                        "gather_facts": False,
+                        "tasks": [task for task in TASKS if task["name"] in names],
+                    }
+                ],
+                sort_keys=False,
+            )
+        )
+        argv = ["ansible-playbook", "-i", "localhost,", playbook]
+        self.run_command(argv)
+        shared = self.home / ".agents/skills"
+        claude = self.home / ".claude/skills"
+        self.assertTrue(shared.is_symlink())
+        self.assertTrue((claude / "retired").is_symlink())
+        self.write(shared / "local/SKILL.md", "local skill\n")
+        self.write(shared / "edited/SKILL.md", "local edit\n")
+        self.write(claude / "synced/cloud-skill/SKILL.md", "cloud skill\n")
+        (claude / "link-replaced").unlink()
+        (claude / "link-replaced").symlink_to(shared / "local")
+        (source / "retired").rename(source / "renamed")
+        shutil.rmtree(source / "edited")
+        shutil.rmtree(source / "link-replaced")
+
+        before = self.snapshot()
+        preview = self.run_command(argv + ["--check", "-v"]).stdout
+        self.assertIn("Would remove retired skill", preview)
+        self.assertIn("Would unlink retired Claude skill", preview)
+        self.assertEqual(self.snapshot(), before)
+
+        def prune_result(output):
+            return output.split("Prune retired repo-managed skills", 1)[1].split("TASK [", 1)[0]
+
+        self.assertIn("changed: [localhost]", prune_result(self.run_command(argv).stdout))
+        self.assertFalse((shared / "retired").exists())
+        self.assertFalse(os.path.lexists(claude / "retired"))
+        self.assertEqual((claude / "renamed/SKILL.md").read_text(), "repo skill\n")
+        self.assertEqual((claude / "edited/SKILL.md").read_text(), "local edit\n")
+        self.assertEqual(os.readlink(claude / "link-replaced"), str(shared / "local"))
+        self.assertEqual((shared / "local/SKILL.md").read_text(), "local skill\n")
+        self.assertEqual(
+            (claude / "synced/cloud-skill/SKILL.md").read_text(), "cloud skill\n"
+        )
+        self.assertIn("ok: [localhost]", prune_result(self.run_command(argv).stdout))
+
+    def test_skill_prune_keeps_directory_still_reachable_under_a_repo_name(self):
+        source = self.source / "agents/.agents/skills"
+        staged = self.dotfiles / "agents/.agents/skills"
+        self.write(source / "retired/SKILL.md", "repo skill\n")
+        self.rsync()
+        argv = [
+            sys.executable,
+            REPO / "utils/prune-dotfile-skills.py",
+            "--source", source,
+            "--home", self.home,
+        ]
+        self.run_command(argv)
+        (source / "retired").rename(source / "live")
+        (staged / "live").symlink_to("retired", target_is_directory=True)
+        self.run_command(argv)
+        self.assertEqual((staged / "live/SKILL.md").read_text(), "repo skill\n")
+
+    def test_skill_prune_refuses_manifest_traversal_and_symlinked_root(self):
+        source = self.source / "agents/.agents/skills"
+        staged = self.dotfiles / "agents/.agents/skills"
+        self.write(source / "retired/SKILL.md", "repo skill\n")
+        self.rsync()
+        argv = [
+            sys.executable,
+            REPO / "utils/prune-dotfile-skills.py",
+            "--source", source,
+            "--home", self.home,
+        ]
+        self.run_command(argv)
+        shutil.rmtree(source / "retired")
+        manifest = self.home / ".local/state/ansible/dotfile-skills.json"
+        original = manifest.read_text()
+        target = str(staged.relative_to(self.home))
+        state = json.loads(original)
+        digest = state[target]["retired"]
+        victim = staged.parent / "victim"
+        shutil.copytree(staged / "retired", victim)
+        state[target] = {"../victim": digest}
+        manifest.write_text(json.dumps(state))
+        before = self.snapshot()
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            self.run_command(argv)
+        self.assertIn("Invalid skill entry", error.exception.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+        manifest.write_text(original)
+        outside = self.home / "outside"
+        staged.rename(outside)
+        staged.symlink_to(outside, target_is_directory=True)
+        before = self.snapshot()
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            self.run_command(argv)
+        self.assertIn("Expected a real directory", error.exception.stderr)
+        self.assertEqual(self.snapshot(), before)
 
     def test_agents_skills_with_unmanaged_files_is_not_replaced(self):
         self.env["STOW_FOLDERS"] = "agents"
@@ -504,6 +632,75 @@ class DotfilesTest(unittest.TestCase):
             self.assertEqual(
                 (target / "agent/settings.json").read_text(), "managed settings\n"
             )
+
+    def test_windows_prunes_recorded_skills_in_each_destination(self):
+        repo = self.source.parent
+        utils = repo / "utils"
+        utils.mkdir()
+        shutil.copy(REPO / "utils/prune-dotfile-skills.py", utils)
+        windows_homes = self.home / "windows-homes"
+        windows_home = windows_homes / "fixture"
+        windows_home.mkdir(parents=True)
+        script = utils / "sync-dotfiles-to-windows.sh"
+        script.write_text(
+            (REPO / "utils" / script.name).read_text().replace("/mnt/c/Users", str(windows_homes))
+        )
+        self.env["WINDOWS_USER"] = "fixture"
+        for path in (
+            "agents/.agents/AGENTS.md",
+            "claude/.claude/settings.json",
+            "antigravity/.gemini/antigravity-cli/settings.json",
+            "antigravity/.gemini/config/mcp_config.json",
+            "mise/.config/mise/config.toml",
+            "nvim/.config/nvim/init.lua",
+            "herdr/.config/herdr/config.toml",
+            "opencode/.config/opencode/opencode.json",
+            "starship/.config/starship.toml",
+            "zed/.config/zed/settings.json",
+            "komorebi/.config/komorebi/whkdrc",
+            "komorebi/.config/komorebi/komorebi.json",
+            "komorebi/.config/komorebi/applications.win.json",
+            "komorebi/.config/komorebi/komorebi.bar.win.json",
+        ):
+            self.write(self.source / path, "config fixture\n")
+        source = self.source / "agents/.agents/skills"
+        self.write(source / "retired/SKILL.md", "repo skill\n")
+        self.write(source / "still-here/SKILL.md", "repo skill\n")
+        targets = [
+            windows_home / path
+            for path in (".agents/skills", ".claude/skills", ".gemini/config/skills")
+        ]
+        for target in targets:
+            self.write(target / "local/SKILL.md", "local skill\n")
+        cloud = targets[1] / "synced/cloud-skill/SKILL.md"
+        self.write(cloud, "cloud skill\n")
+
+        argv = ["bash", script]
+        self.run_command(argv)
+        self.write(targets[1] / "retired/local-notes.md", "local addition\n")
+        shutil.rmtree(source / "retired")
+        before = self.snapshot()
+        preview = self.run_command(argv + ["--preview-skill-prune"]).stdout
+        self.assertEqual(preview.count("Would remove retired skill"), 2)
+        self.assertEqual(self.snapshot(), before)
+
+        missing_source = source.with_name("unavailable")
+        source.rename(missing_source)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_command(argv)
+        self.assertEqual(self.snapshot(), before)
+        missing_source.rename(source)
+
+        output = self.run_command(argv).stdout
+        self.assertEqual(output.count("Removed retired skill"), 2)
+        self.assertFalse((targets[0] / "retired").exists())
+        self.assertFalse((targets[2] / "retired").exists())
+        self.assertEqual((targets[1] / "retired/local-notes.md").read_text(), "local addition\n")
+        self.assertEqual(cloud.read_text(), "cloud skill\n")
+        for target in targets:
+            self.assertEqual((target / "local/SKILL.md").read_text(), "local skill\n")
+            self.assertEqual((target / "still-here/SKILL.md").read_text(), "repo skill\n")
+        self.assertNotIn("Recorded skill ownership", self.run_command(argv).stdout)
 
     def test_ansible_runs_migration_before_sync_and_respects_check_mode(self):
         self.legacy_install()

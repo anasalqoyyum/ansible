@@ -2,6 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+skill_source="$repo_root/dotfiles/agents/.agents/skills"
 
 windows_user="${WINDOWS_USER:-}"
 if [[ -z "$windows_user" ]]; then
@@ -16,10 +17,33 @@ if [[ -z "$windows_user" ]]; then
   exit 1
 fi
 
+case "$windows_user" in
+  .|..|*/*|*\\*) echo "Invalid Windows user: $windows_user" >&2; exit 1 ;;
+esac
+
 windows_home="/mnt/c/Users/$windows_user"
-if [[ ! -d "$windows_home" ]]; then
-  echo "Windows home directory does not exist: $windows_home" >&2
+if [[ ! -d "$windows_home" || -L "$windows_home" ]]; then
+  echo "Expected a real Windows home directory: $windows_home" >&2
   echo "Set WINDOWS_USER if detection picked the wrong account." >&2
+  exit 1
+fi
+
+prune_skills() {
+  python3 "$repo_root/utils/prune-dotfile-skills.py" \
+    --source "$skill_source" --home "$windows_home" --windows "$@"
+}
+
+if [[ $# -ne 0 ]]; then
+  if [[ $# -eq 1 && "$1" == "--preview-skill-prune" ]]; then
+    prune_skills --dry-run
+    exit
+  fi
+  echo "Usage: $0 [--preview-skill-prune]" >&2
+  exit 2
+fi
+
+if [[ ! -d "$skill_source" ]]; then
+  echo "Missing repo skills directory: $skill_source" >&2
   exit 1
 fi
 
@@ -75,11 +99,11 @@ sync_file() {
 sync_dir "agents" "$repo_root/dotfiles/agents/.agents" "$windows_home/.agents"
 sync_file "codex agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$windows_home/.codex/AGENTS.md"
 sync_file "claude agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$windows_home/.claude/CLAUDE.md"
-sync_dir "claude skills" "$repo_root/dotfiles/agents/.agents/skills" "$windows_home/.claude/skills"
+sync_dir "claude skills" "$skill_source" "$windows_home/.claude/skills"
 sync_file "claude settings" "$repo_root/dotfiles/claude/.claude/settings.json" "$windows_home/.claude/settings.json"
 sync_file "antigravity agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$windows_home/.gemini/GEMINI.md"
 sync_file "antigravity settings" "$repo_root/dotfiles/antigravity/.gemini/antigravity-cli/settings.json" "$windows_home/.gemini/antigravity-cli/settings.json"
-sync_dir "antigravity skills" "$repo_root/dotfiles/agents/.agents/skills" "$windows_home/.gemini/config/skills"
+sync_dir "antigravity skills" "$skill_source" "$windows_home/.gemini/config/skills"
 sync_file "antigravity mcp" "$repo_root/dotfiles/antigravity/.gemini/config/mcp_config.json" "$windows_home/.gemini/config/mcp_config.json"
 sync_dir "mise" "$repo_root/dotfiles/mise/.config/mise" "$windows_home/.config/mise"
 sync_dir "nvim" "$repo_root/dotfiles/nvim/.config/nvim" "$windows_home/AppData/Local/nvim"
@@ -93,4 +117,5 @@ sync_file "komorebi" "$repo_root/dotfiles/komorebi/.config/komorebi/komorebi.jso
 sync_file "komorebi applications" "$repo_root/dotfiles/komorebi/.config/komorebi/applications.win.json" "$windows_home/.config/komorebi/applications.json"
 sync_file "komorebi bar" "$repo_root/dotfiles/komorebi/.config/komorebi/komorebi.bar.win.json" "$windows_home/.config/komorebi/komorebi.bar.json"
 
+prune_skills
 echo "Done."

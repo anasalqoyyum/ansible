@@ -170,8 +170,18 @@ before the first sync.
 
 Local `node_modules` under managed code stays in `~/.dotfiles` so imports through
 symlinked code still resolve. Rsync protects those dependencies from deletion.
-Windows uses file copies rather than Stow and keeps destination-only files, so
-removed repo files must be cleaned up manually there.
+Windows uses file copies rather than Stow. It keeps destination-only files
+outside managed skill directories, so clean up other removed repo files manually.
+
+On all three platforms, sync records complete skill directories that match the
+repo in `~/.local/state/ansible/dotfile-skills.json` under the destination home.
+Later syncs remove a recorded skill directory only if the repo no longer has it
+and the installed directory still matches what sync recorded. Local-only skills,
+locally changed retired skills, and Claude's `synced/` stay in place. The first
+sync cannot identify stale copies that were already absent from the repo. This
+does not prune individual files inside a skill that still exists in the repo.
+Preview removals with Ansible `--check --tags dotfiles -v` on Linux or macOS, or
+`./utils/sync-dotfiles-to-windows.sh --preview-skill-prune` on Windows from WSL.
 
 `dotfiles/.sync-exclude` lists runtime paths excluded from both forward sync and
 `copy-local`, including Pi credentials, sessions, and caches. This also prevents
