@@ -1,134 +1,4 @@
 {
-  "version": 3,
-  "skills": {
-    "opentui": {
-      "source": "anomalyco/opentui",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/anomalyco/opentui.git",
-      "skillPath": "packages/web/src/content/SKILL.md",
-      "skillFolderHash": "1a0e5f0af3a77c0156cbb1873054ffc51a5344b3",
-      "installedAt": "2026-02-26T10:38:31.982Z",
-      "updatedAt": "2026-10-27T18:53:02.301Z"
-    },
-    "bkt": {
-      "source": "avivsinai/bitbucket-cli",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/avivsinai/bitbucket-cli.git",
-      "skillPath": "skills/bkt/SKILL.md",
-      "skillFolderHash": "1b1fe97ac90fb15a77258109a908c746aef70086",
-      "installedAt": "2026-04-04T09:27:18.615Z",
-      "updatedAt": "2026-10-25T14:19:20.222Z"
-    },
-    "herdr": {
-      "source": "herdrdev/herdr",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/herdrdev/herdr.git",
-      "skillPath": "skills/herdr/SKILL.md",
-      "skillFolderHash": "2be0d86d481d1bb29c62e11ef37b78d27d01b478",
-      "installedAt": "2026-07-30T03:30:44.750Z",
-      "updatedAt": "2026-10-25T14:19:24.341Z"
-    },
-    "impeccable": {
-      "source": "pbakaus/impeccable",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/pbakaus/impeccable.git",
-      "skillPath": ".agents/skills/impeccable/SKILL.md",
-      "skillFolderHash": "8305acdb8704446cfd0a3e6d7f29fbab836eb746",
-      "installedAt": "2026-07-30T10:12:48.883Z",
-      "updatedAt": "2026-10-27T18:53:07.163Z"
-    },
-    "security-audit": {
-      "source": "cloudflare/security-audit-skill",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/cloudflare/security-audit-skill.git",
-      "skillPath": "skills/security-audit/SKILL.md",
-      "skillFolderHash": "ccbc33ed119b28c3ef7b44a7e2081ab191ad63af",
-      "installedAt": "2026-07-30T10:35:20.790Z",
-      "updatedAt": "2026-10-01T15:30:21.429Z"
-    },
-    "codebase-design": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/codebase-design/SKILL.md",
-      "skillFolderHash": "07ba1cd60efc12d0d3a083005c1d9651cf15e39a",
-      "installedAt": "2026-08-04T07:02:01.931Z",
-      "updatedAt": "2026-10-01T15:30:23.516Z"
-    },
-    "diagnosing-bugs": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
-      "skillFolderHash": "5fdd6cc53385395441910b026c72d71768e993d4",
-      "installedAt": "2026-08-04T07:02:01.935Z",
-      "updatedAt": "2026-10-09T06:04:53.216Z"
-    },
-    "handoff": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/productivity/handoff/SKILL.md",
-      "skillFolderHash": "ce24892bd2d4b9e7fd5ac9b95c03175e18bef388",
-      "installedAt": "2026-08-04T07:02:01.941Z",
-      "updatedAt": "2026-10-09T06:04:57.938Z"
-    },
-    "writing-for-agents": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
-      "skillFolderHash": "ad2925850efb8973a72d2e666f7a975f9a2d4a9b",
-      "installedAt": "2026-08-08T15:17:48.516Z",
-      "updatedAt": "2026-09-05T06:02:53.101Z"
-    },
-    "install-anti-slop": {
-      "source": "dmmulroy/anti-slop",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/dmmulroy/anti-slop.git",
-      "skillPath": "skills/install-anti-slop/SKILL.md",
-      "skillFolderHash": "97962dc9fad565ca7695bf57805d9d0138ce1def",
-      "installedAt": "2026-08-15T03:07:47.344Z",
-      "updatedAt": "2026-10-25T14:19:33.994Z"
-    },
-    "bro": {
-      "source": "backnotprop/bro",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/backnotprop/bro.git",
-      "skillPath": "skills/bro/SKILL.md",
-      "skillFolderHash": "19def6229f89686253063fb9d795a6d45a246046",
-      "pluginName": "bro",
-      "installedAt": "2026-08-15T03:17:30.105Z",
-      "updatedAt": "2026-08-15T03:17:30.105Z"
-    },
-    "show-me": {
-      "source": "humanlayer/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/humanlayer/skills.git",
-      "skillPath": "plugins/show-me/skills/show-me/SKILL.md",
-      "skillFolderHash": "362200ac2fb3c17b765049444e88de73767e6d08",
-      "installedAt": "2026-08-15T03:20:43.955Z",
-      "updatedAt": "2026-10-01T15:30:37.788Z"
-    },
-    "confluence": {
-      "source": "pchuri/confluence-cli",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/pchuri/confluence-cli.git",
-      "skillPath": "plugins/confluence/skills/confluence/SKILL.md",
-      "skillFolderHash": "ace8c27038e70e4946926886a1e4407eead856fb",
-      "installedAt": "2026-10-12T04:11:46.701Z",
-      "updatedAt": "2026-10-12T04:11:46.701Z"
-    },
-    "herdr-core": {
-      "source": "herdrdev/herdr-core",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/herdrdev/herdr-core.git",
-      "skillPath": "skills/herdr-core/SKILL.md",
-      "skillFolderHash": "9691960a86a372aaa06eae674f93192b8e54cfad",
-      "installedAt": "2026-10-29T17:57:02.933Z",
-      "updatedAt": "2026-10-29T17:57:02.933Z"
-    }
-  },
   "dismissed": {
     "findSkillsPrompt": true
   },
@@ -148,5 +18,142 @@
     "warp",
     "zed",
     "claude-code"
-  ]
+  ],
+  "skills": {
+    "bkt": {
+      "commit": "ef9b7b963d2845a8a1ed719ee04df51be0bef08a",
+      "installedAt": "2026-04-04T09:27:18.615Z",
+      "skillFolderHash": "b2e2f8700b25279113b162a7cb2eb6e75d4d02c0",
+      "skillPath": "skills/bkt/SKILL.md",
+      "source": "avivsinai/bitbucket-cli",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/avivsinai/bitbucket-cli.git",
+      "updatedAt": "2026-12-05T18:11:34.851Z"
+    },
+    "bro": {
+      "installedAt": "2026-08-15T03:17:30.105Z",
+      "pluginName": "bro",
+      "skillFolderHash": "19def6229f89686253063fb9d795a6d45a246046",
+      "skillPath": "skills/bro/SKILL.md",
+      "source": "backnotprop/bro",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/backnotprop/bro.git",
+      "updatedAt": "2026-08-15T03:17:30.105Z"
+    },
+    "codebase-design": {
+      "commit": "f72828b1963140a33111a18bb3c4c64ebac305bc",
+      "installedAt": "2026-08-04T07:02:01.931Z",
+      "skillFolderHash": "4cbe1c131e1ea54109cb1e4e5f3c505810db6606",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "updatedAt": "2026-12-05T18:11:35.334Z"
+    },
+    "confluence": {
+      "commit": "de5946ae61cb252a8fb3de6b7f03f39f2e16fb23",
+      "installedAt": "2026-10-12T04:11:46.701Z",
+      "skillFolderHash": "f06ab682ab0a5091a694548d5cfde5d1602b7f03",
+      "skillPath": "plugins/confluence/skills/confluence/SKILL.md",
+      "source": "pchuri/confluence-cli",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/pchuri/confluence-cli.git",
+      "updatedAt": "2026-12-05T18:11:35.561Z"
+    },
+    "diagnosing-bugs": {
+      "installedAt": "2026-08-04T07:02:01.935Z",
+      "skillFolderHash": "5fdd6cc53385395441910b026c72d71768e993d4",
+      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "updatedAt": "2026-10-09T06:04:53.216Z"
+    },
+    "handoff": {
+      "commit": "f72828b1963140a33111a18bb3c4c64ebac305bc",
+      "installedAt": "2026-08-04T07:02:01.941Z",
+      "skillFolderHash": "44fecd2acde867438e5373f50921487af6313a83",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "updatedAt": "2026-12-05T18:11:35.371Z"
+    },
+    "herdr": {
+      "installedAt": "2026-07-30T03:30:44.750Z",
+      "skillFolderHash": "2be0d86d481d1bb29c62e11ef37b78d27d01b478",
+      "skillPath": "skills/herdr/SKILL.md",
+      "source": "herdrdev/herdr",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/herdrdev/herdr.git",
+      "updatedAt": "2026-10-25T14:19:24.341Z"
+    },
+    "herdr-core": {
+      "installedAt": "2026-10-29T17:57:02.933Z",
+      "skillFolderHash": "9691960a86a372aaa06eae674f93192b8e54cfad",
+      "skillPath": "skills/herdr-core/SKILL.md",
+      "source": "herdrdev/herdr-core",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/herdrdev/herdr-core.git",
+      "updatedAt": "2026-10-29T17:57:02.933Z"
+    },
+    "impeccable": {
+      "commit": "fd00b34ef636a3b69b82e500b18370664dc9274e",
+      "installedAt": "2026-07-30T10:12:48.883Z",
+      "skillFolderHash": "19e0d5c8a00c4e57398a3f731660ebe0435cb385",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/pbakaus/impeccable.git",
+      "updatedAt": "2026-12-05T18:11:35.293Z"
+    },
+    "install-anti-slop": {
+      "commit": "63dbb09f73438e550a6991dc6d778f979ffbf183",
+      "installedAt": "2026-08-15T03:07:47.344Z",
+      "skillFolderHash": "7fdaa6312dac0ec3a6929933dc45d516bb4a7b71",
+      "skillPath": "skills/install-anti-slop/SKILL.md",
+      "source": "dmmulroy/anti-slop",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/dmmulroy/anti-slop.git",
+      "updatedAt": "2026-12-05T18:11:35.536Z"
+    },
+    "opentui": {
+      "commit": "7a04471bebac0fb6be29cad2243a88d6d28690e3",
+      "installedAt": "2026-02-26T10:38:31.982Z",
+      "skillFolderHash": "c744a2c9a0bacfc4482b9c97617dac2e5231202a",
+      "skillPath": "packages/web/src/content/SKILL.md",
+      "source": "anomalyco/opentui",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/anomalyco/opentui.git",
+      "updatedAt": "2026-12-05T18:11:34.756Z"
+    },
+    "security-audit": {
+      "installedAt": "2026-07-30T10:35:20.790Z",
+      "skillFolderHash": "ccbc33ed119b28c3ef7b44a7e2081ab191ad63af",
+      "skillPath": "skills/security-audit/SKILL.md",
+      "source": "cloudflare/security-audit-skill",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/cloudflare/security-audit-skill.git",
+      "updatedAt": "2026-10-01T15:30:21.429Z"
+    },
+    "show-me": {
+      "installedAt": "2026-08-15T03:20:43.955Z",
+      "skillFolderHash": "362200ac2fb3c17b765049444e88de73767e6d08",
+      "skillPath": "plugins/show-me/skills/show-me/SKILL.md",
+      "source": "humanlayer/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/humanlayer/skills.git",
+      "updatedAt": "2026-10-01T15:30:37.788Z"
+    },
+    "writing-for-agents": {
+      "installedAt": "2026-08-08T15:17:48.516Z",
+      "skillFolderHash": "ad2925850efb8973a72d2e666f7a975f9a2d4a9b",
+      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "updatedAt": "2026-09-05T06:02:53.101Z"
+    }
+  },
+  "version": 3
 }
