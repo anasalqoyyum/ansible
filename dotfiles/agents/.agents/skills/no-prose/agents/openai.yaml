@@ -1,0 +1,7 @@
+interface:
+  display_name: "No Prose"
+  short_description: "Replace agent prose with checks and prune bloat"
+  default_prompt: "Use $no-prose to audit agent-facing markdown, encode enforceable rules, and prune low-value prose."
+
+policy:
+  allow_implicit_invocation: false

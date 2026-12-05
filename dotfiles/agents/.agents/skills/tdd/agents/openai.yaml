@@ -1,3 +1,7 @@
 interface:
   display_name: "TDD"
-  short_description: "Test-driven red-green-refactor"
+  short_description: "Write a failing regression test first, then fix"
+  default_prompt: "Use $tdd to reproduce this bug with a failing test first, fix it, and prove the test passes."
+
+policy:
+  allow_implicit_invocation: false

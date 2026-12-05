@@ -1,0 +1,7 @@
+interface:
+  display_name: "Reframe"
+  short_description: "Name expert terms and analogies for what you're building"
+  default_prompt: "Use $reframe to identify the expert terminology and neighboring-field analogies for what I'm building and rewrite my description."
+
+policy:
+  allow_implicit_invocation: false

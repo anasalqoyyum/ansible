@@ -1,0 +1,7 @@
+interface:
+  display_name: "Sharpen"
+  short_description: "Deepen a task prompt before running it"
+  default_prompt: "Use $sharpen to make this prompt deeper, name the right raw inputs and checks, and hand back the rewritten prompt."
+
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Ketchup"
+  short_description: "Catch up on chat changes and open calls"
+  default_prompt: "Use $ketchup to catch me up on what changed since my last message and list every decision waiting on me."
+
+policy:
+  allow_implicit_invocation: false

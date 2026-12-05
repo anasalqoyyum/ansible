@@ -1,5 +1,7 @@
 interface:
   display_name: "Teach"
-  short_description: "Learn a concept in a guided workspace"
+  short_description: "Explain code plainly using how, why, and diagrams"
+  default_prompt: "Use $teach to explain how this works and why it was built this way, step by step."
+
 policy:
   allow_implicit_invocation: false

@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Find mistake classes with evidence of recurrence, then prevent each class at the strongest practical level. One-off preferences and judgment calls do not justify a new guard.
 
+Assume every contributor sees only the files it opened, copies the nearest example, and takes the shortest path that compiles. Design the repository so a change that looks right from one file is right for the whole repository.
+
 ## Find the classes
 
 Inspect recent corrections, reverts, review comments, agent instructions, and workaround comments. Group by the underlying mistake, not by file. A class needs at least two independent occurrences or an explicit user-confirmed recurrence. Cite the evidence.
@@ -25,7 +27,7 @@ Keep each fix within the authorized scope. Do not commit automatically.
 
 ## Prove the guard
 
-Reintroduce a real past mistake in a scratch copy or reversible local edit and run the new check. Confirm that it fails for the intended reason. Restore the correct version and confirm that the check passes. Run the same check through the project's normal local and CI commands when available.
+Reintroduce a real past mistake in a scratch copy or reversible local edit and run the new check. Confirm that it fails for the intended reason. Restore the correct version and confirm that the check passes. Run the same check through the project's normal local and CI commands when available. Put any approved exception on the offending line with a reason, an expiry date, and human approval.
 
 Where the repo tracks agent rules, map each repeated rule to its enforcing mechanism. Strengthen an existing unenforced rule rather than adding another copy. Remove a rule when its mistake can no longer occur.
 

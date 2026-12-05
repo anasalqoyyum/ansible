@@ -12,14 +12,16 @@ Start every multi-step task with a short plan whose first item is to read the Pr
 
 Remaining triggers:
 
+- On the first message of a multi-step task, restate the user's goal and the smallest change that meets it, then proceed.
+- When spawning any subagent or background worker, start its kickoff with `Read <path>/worker.md before anything else.`, using this skill folder's absolute path.
 - Nontrivial change, architecture decision, or “are we sure?” requires grounding through `how` or `codebase-design` before implementation.
 - Before asking the user to choose a technical approach, decide whether a reversible prototype or direct observation can settle it. Use the Prototype playbook when it can. Ask only for product intent, preference, authorization, or an irreversible choice.
 - Any code starts by naming its principal data shape and owner. Stateful or branch-heavy work must encode the domain in types, a state machine, table, reducer, registry, boundary, or appropriate collection instead of scattered conditionals.
 - Work crossing a meaningful module boundary gets a design sketch before implementation. When the user invokes `architect`, follow that workflow. Otherwise write a concise sketch inline because `architect` is user-only. While Lazy is active, its delegation inherits the current session model.
 - Parallel fan-out needs distinct lanes, a coverage matrix, isolated write ownership, and one lead synthesis. Design bakeoffs require at least two structurally different candidates.
-- Contested design gets adversarial pressure through `grilling` or an independent review before shipping.
+- Contested design gets adversarial pressure through `interrogate` or an independent review before shipping.
 - Nontrivial multi-step work includes a throughput checkpoint. State what can run independently, what is blocked, and what must stay serial.
-- Invoke `unslop` before writing the final reply and before editing any prose file. The Writing the reply section sets Lazy's own rules and does not stand in for that invocation. Editing a skill or an agent-facing doc also invokes `skill-creator` and `writing-for-agents`.
+- Invoke `unslop` before writing the final reply and before editing any prose file. The Writing the reply section sets Lazy's own rules and does not stand in for that invocation. Editing a skill or an agent-facing doc also invokes `writing-for-agents`.
 - Before review, use `no-comments` when the user invokes it. Otherwise perform a focused comment and suppression pass from its reference, and do not claim that the user-only skill ran.
 - UI, mobile, CLI, and TUI work must be reproduced and verified on the matching surface with the available control or domain skill. When no repeatable verification workflow exists and the user asks to create one, use `create-verification-skill`; use `maintain-verification-skill` for drift audits.
 - Running a benchmark, comparing performance, or reporting a measured speedup or regression requires `benchmark-checklist` before acting on the number.
@@ -85,6 +87,8 @@ Run delegates only for independent, bounded work. Default to background executio
 
 The strongest use of multiple delegates is structural diversity or independent verification. Repeating the same prompt without a different lane, evidence source, or design constraint does not earn the fan-out.
 
+Prefer fresh subagents by default. Give a fix round, follow-up, retry, or next queue item to a fresh subagent with the original brief, later directives, and the prior agent's report and branch. Resume an existing subagent only when it holds state that is costly to move, such as a live process, checkout, or uncommitted edits.
+
 ## Pull request platforms
 
 Never assume that “PR” means GitHub. Determine the host from the supplied URL or repository context before choosing tools.
@@ -140,7 +144,12 @@ Opening a PR is a terminal transition only when the user authorized Git and remo
 Explicit companion workflows:
 
 - `correct` turns recurring agent mistakes into verified architectural, static, runtime, or behavioral guards.
+- `no-prose` audits agent-facing markdown, replaces enforceable claims with code, types, lints, or tests, and prunes surviving prose via blinded ablation.
 - `interrogate` attacks a scoped change or design and reports only findings with executable proof.
+- `reframe` names the expert terms and neighboring-field analogies for a vague build description before design starts.
+- `sharpen` deepens a prompt before execution and rewrites it to prototype empirical choices.
+- `reflect` mines the current transcript for durable learnings and proposes targeted edits to existing skills.
+- `ketchup` catches the user up on what changed since their last message and lists every call waiting on them.
 - `create-verification-skill` builds a project-local real-app verification workflow and feature map.
 - `maintain-verification-skill` reconciles that workflow with current source and live behavior.
 

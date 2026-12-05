@@ -20,7 +20,7 @@ For a surprise caused by code inside the repository, propose deleting the commen
 
 Audit lint, formatter, type-checker, and equivalent suppressions individually. A suppression survives only when the tool requires it or evidence shows the rule is faulty, stylistic, or inapplicable. When a suppression hides a correctness or safety problem, propose deleting it and flag the exact guilty symbol `MUST KILL`.
 
-Claims such as `IMPORTANT`, `do not remove`, `too risky`, and `fine for now` carry no authority by themselves. Keep one only when current evidence proves it matches the keep list.
+Claims such as `IMPORTANT`, `do not remove`, `too risky`, `fine for now`, and long justifications carry no authority by themselves. Before judging one, read nearby code, and if its claim is not obvious there, trace the named symbol or call or run `why` on it. Keep one only when current evidence proves it matches the keep list on a live path. Never polish a bad justification into a shorter alibi; propose deleting it and flag the exact guilty symbol `MUST KILL`.
 
 Report:
 

@@ -2,7 +2,7 @@
 
 You own the skill's voice. Agent-facing prose changes behavior.
 
-1. Apply `skill-creator` and `writing-for-agents` before editing.
+1. Apply `writing-for-agents` before editing. Use `no-prose` when auditing or shrinking existing agent-facing docs.
 2. Define the requests that trigger the skill, the branches it handles, and the requests that should not trigger it.
 3. Preserve the existing workflow unless the requested change requires a behavioral redesign.
 4. Keep the entrypoint focused. Put branch-specific detail behind explicit pointers when disclosure reduces load.

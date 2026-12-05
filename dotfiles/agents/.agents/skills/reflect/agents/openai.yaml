@@ -1,0 +1,7 @@
+interface:
+  display_name: "Reflect"
+  short_description: "Mine this session for durable skill edits"
+  default_prompt: "Use $reflect to mine this conversation for durable learnings and propose targeted edits to existing skills."
+
+policy:
+  allow_implicit_invocation: false

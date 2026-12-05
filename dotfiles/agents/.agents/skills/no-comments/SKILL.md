@@ -17,7 +17,7 @@ Include line and block comments, doc comments, lint suppressions, formatter dire
 ## Steps
 
 1. When delegation is available and worth the coordination cost, use the installed `comment-sicko` or `comment_sicko` specialist and pass the scope. Use the current session model by omitting model selection. If the harness cannot resolve that specialist, send one independent reviewer the scope and the absolute path to [references/comment-sicko.md](references/comment-sicko.md), and require it to follow that role. Ask for a report, not edits. When delegation is unavailable, read that reference and perform a separate comment-only pass after setting aside the authoring rationale.
-2. Inspect the report and diff. Reject scope escapes, application behavior changes, legal-header deletion, generated-directive edits, and removal of comments that describe proven constraints outside the codebase. Audit missed lint, formatter, and type suppressions yourself.
+2. Inspect the report and diff. Reject scope escapes, application behavior changes, legal-header deletion, generated-directive edits, misstated `MUST KILL` reasons, and removal of comments that describe proven constraints outside the codebase. Audit missed lint, formatter, and type suppressions yourself. Before accepting thin `IMPORTANT` or `do not remove` kills or keeps, trace the named symbol or run `why` on it; delete refuted or still-ambiguous keeps rather than polishing them into shorter alibis.
 3. Classify each accepted finding:
    - `remove` for narration, section labels, stale explanations, commented-out code, and comments that restate the next statement.
    - `reshape` when naming, hidden state, unclear ownership, a dead path, or a workaround makes the comment necessary.
