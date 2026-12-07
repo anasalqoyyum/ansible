@@ -41,6 +41,8 @@ pushing or changing its checks. Never enable automatic merging in this mode.
    behavior through the real interface. Run the repository's relevant checks.
    Record actual results and unverified behavior. Use the project's verification
    skill when available. Testing follows repository and session permissions.
+   For a change to rendered UI, capture screenshots of the changed UI as part of
+   this proof, following [PR screenshots](../../pr/references/screenshots.md).
 3. Apply [sol-loop](../../sol-loop/SKILL.md) to review and fix the scoped change.
    Give the reviewer the goal, standards, spec when present, stable base, current
    diff, and proof. Continue only after approval covers the current behavior
@@ -64,7 +66,8 @@ pushing or changing its checks. Never enable automatic merging in this mode.
 2. Apply [babysit](../../babysit/SKILL.md) until its
    [merge gate](../../babysit/references/merge-gate.md) passes on the current
    head. Fix real CI and review findings, verify each fix, push when authorized,
-   and return to the gate. Behavior changes also return to the review step.
+   and return to the gate. Behavior changes also return to the review step. A
+   push that changes the UI a PR screenshot shows also retakes and re-embeds it.
 3. Keep ownership while checks or reviews are pending. Use babysit's durable
    wake mechanism before yielding. Handle wake events and resume this workflow
    without another prompt. An opened PR is an intermediate result.
