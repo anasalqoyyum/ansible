@@ -36,7 +36,8 @@ entries remain unchanged. The task restarts the service when these settings
 change.
 
 A systemd drop-in adds the user tool PATH so Codex, Claude, and mise-managed Node
-remain available. The official installer owns the generated service unit.
+remain available. It also sets `DISPLAY=:0`, WSLg's X server, so agents can run
+headed browser tests. The official installer owns the generated service unit.
 Existing databases, authentication, projects, threads, and the environment ID in
 `~/.t3/userdata/environment-id` remain in place. Do not copy that runtime data or
 pairing credentials into this repo.

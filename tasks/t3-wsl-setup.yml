@@ -106,7 +106,7 @@
         path: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/t3code.service.d"
       register: t3_wsl_drop_in_directory
 
-    - name: Give the T3 service access to user-installed provider commands
+    - name: Give the T3 service access to user-installed provider commands and the WSLg display
       ansible.builtin.template:
         src: t3-wsl/10-user-path.conf.j2
         dest: "{{ t3_wsl_path_override_file }}"
