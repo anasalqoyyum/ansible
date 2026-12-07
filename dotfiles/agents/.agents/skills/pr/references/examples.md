@@ -105,13 +105,17 @@ When both runs were observed, include the test identity and the result:
 
 ### UI comparison
 
-Link captured screenshots showing the same action and viewport:
+Embed hosted screenshots showing the same action and viewport. See [PR screenshots](screenshots.md) for hosting:
 
 ```markdown
-- **Before:** [Preview after saving](attachments/preview-before.png)
-  still shows the previous text at a 390 px viewport width.
-  **After:** [Preview after saving](attachments/preview-after.png)
-  shows the saved text at the same viewport width.
+- **Before:** the preview still shows the previous text after saving, at a
+  390 px viewport width.
+
+  ![Preview after saving, before the fix](https://bitbucket.org/acme/web/downloads/fix-stale-preview-before-390px.png)
+
+  **After:** the preview shows the saved text at the same width.
+
+  ![Preview after saving, after the fix](https://bitbucket.org/acme/web/downloads/fix-stale-preview-after-390px.png)
 ```
 
 ### Performance comparison
