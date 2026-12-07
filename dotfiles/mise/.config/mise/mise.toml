@@ -66,6 +66,8 @@ pipx.uvx = true
 npm.bun = true
 # This setting is used to allow change version based on the idiomatic version file (e.g .nvmrc).
 idiomatic_version_file_enable_tools = ["node"]
+# Enables yarn and pnpm shims for every node version, including ones a repo's .nvmrc pulls in. Node 25+ no longer bundles corepack, so the node entry's postinstall still covers those.
+node.corepack = true
 experimental = true
 lockfile = false
 auto_update = true
