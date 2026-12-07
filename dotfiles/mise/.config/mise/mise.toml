@@ -82,5 +82,3 @@ OPENCODE_EXPERIMENTAL_PLAN_MODE = true
 OPENCODE_EXPERIMENTAL_MARKDOWN = true
 CLAUDE_CODE_SKIP_WINDOWS_PROFILE = 1
 CLAUDE_CODE_HIDE_ACCOUNT_INFO = 1
-# Repos pinning an older Playwright refuse to install browsers on Ubuntu 26.04; the 24.04 builds run fine there.
-PLAYWRIGHT_HOST_PLATFORM_OVERRIDE = "{% if os() == 'linux' and arch() == 'x64' %}ubuntu24.04-x64{% endif %}"
