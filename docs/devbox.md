@@ -34,9 +34,11 @@ Use these installer choices:
 Ansible does not configure disk encryption or unlocking. Adding encryption later
 means reinstalling Ubuntu and repeating the acceptance tests.
 
-The physical monitor logs your user in to Hyprland automatically at boot (see
-[Hyprland](#hyprland)). Anyone at the keyboard can act as you without a password,
-including root access if you enable [passwordless sudo](#optional-passwordless-sudo).
+The devbox boots to `multi-user.target`. SSH, Tailscale, and the T3 Code server
+start before any desktop login. Run `sudo systemctl start display-manager.service`
+when you want the physical desktop. GDM then logs your user in to Hyprland
+automatically. Anyone at the keyboard can act as you while that desktop is
+unlocked, including with root access if you enable [passwordless sudo](#optional-passwordless-sudo).
 The opt-in agent desktop is a separate virtual XFCE desktop that a systemd user
 manager starts at boot through `loginctl enable-linger`. It also
 belongs to your user: anyone who can access its forwarded VNC connection can act
@@ -62,9 +64,10 @@ Do not forward SSH, VNC, BrowserSkill, or application ports on your router.
 | Reuse shared Git, Zsh, Herdr, Neovim, Stow, mise, language runtimes, Rust, Cargo, Docker/Compose, AI CLIs, and BrowserSkill CLI tasks | Install Ubuntu unencrypted, without third-party drivers or extra media formats |
 | Sync managed dotfiles without replacing local auth, sessions, or caches | Authenticate Tailscale, GitHub, Codex, and other AI tools |
 | Install CLIProxyAPI core and keep it running with a lingering systemd user service | Authenticate upstream providers and set the client API key |
-| Install or update Chrome stable, the latest Helium AppImage, Ghostty's latest community Ubuntu package, Obsidian, OBS Studio, Spotify, and the newest T3 Code nightly; install Zed | Sign in to browsers, Obsidian Sync, Spotify, T3 Code, and Zed as needed |
+| Start the standalone T3 Code Nightly server at boot | Pair T3 clients and authenticate any providers that need a login |
+| Install or update Chrome stable, the latest Helium AppImage, Ghostty's latest community Ubuntu package, Obsidian, OBS Studio, Spotify, and the T3 Code Nightly desktop app; install Zed | Sign in to the desktop apps as needed |
 | Install OpenVPN and WireGuard clients with graphical connection controls | Import your VPN profiles and test connections to your VPN servers |
-| Install Hyprland with Waybar, fuzzel, Hokum notifications, a wallpaper, and an idle lock screen, and log in to it automatically at boot | Reboot once for automatic login to take effect |
+| Install Hyprland with Waybar, fuzzel, Hokum notifications, a wallpaper, and an idle lock screen | Start the physical desktop on demand |
 | Create `~/repo/` and `~/repo/worktrees/` | Clone your development repositories when needed |
 | Install, enable, and start native OpenSSH and Tailscale | Restore outbound SSH files using Ansible Vault if wanted |
 | Authorize the existing `.ssh/id_ed25519.pub` without removing other authorized keys | Install and connect the BrowserSkill Chrome extension |
@@ -359,13 +362,59 @@ new command or application-menu entry.
 Provisioning selects nightlies, never stable releases, and fails if no nightly is
 found or the newest nightly lacks a matching AppImage or checksum. It does not
 silently install an older build. Rerunning the task installs the newest nightly
-from that release query; T3 Code can also update itself between provisioning runs.
-Applications are installed but not launched, and no scheduled Ansible job updates them.
+from that release query. The AppImage also has an in-app updater.
+
+### T3 Code server at boot
+
+The standalone nightly `t3` command runs the official `t3code.service` as the
+development user. Systemd starts its user manager before login because lingering
+is enabled. The server uses `~/.t3/userdata` for its database, settings, and client
+sessions. The service PATH includes binaries in `~/.local/bin` and mise shims.
+
+For an existing desktop install, finish active T3 work, take a consistent backup
+of `~/.t3/userdata` after quitting T3, then run the following as your development
+user. The background service opens the same data directory and Hyprland no
+longer starts the desktop app. Use the web client on the devbox or pair a client
+on another device. The T3 desktop app also tries to start a local backend, so
+quit the background service first if you need to run the AppImage as the host.
+
+```bash
+ansible-playbook local-devbox.yml --tags devbox-recovery --ask-become-pass
+systemctl get-default
+loginctl show-user "$USER" -p Linger
+systemctl --user is-enabled t3code.service
+systemctl --user is-active t3code.service
+curl --fail --silent --show-error http://127.0.0.1:3773/.well-known/t3/environment
+```
+
+Use `--tags t3code-server` to update only the server, or `--tags t3code` for
+only the AppImage. The server task seeds `~/.t3/service.env` on first install
+and preserves an existing file. Keep the loopback listener on port 3773 for
+the Tailscale proxy.
+
+On a new devbox, authenticate Tailscale and enable HTTPS for the tailnet first.
+If port 443 is available, run the following command on the devbox. It creates
+a persistent, tailnet-only proxy.
+
+```bash
+sudo tailscale serve --bg --https=443 http://127.0.0.1:3773
+tailscale serve status
+```
+
+An existing proxy to that address also works with the standalone service. Open
+the HTTPS URL shown by `tailscale serve status` from another tailnet device.
+If the client needs to pair again, run `~/.local/bin/t3 pair --tailscale` on the
+devbox and use the short-lived pairing link privately. Provider CLIs that use
+GNOME Keyring for their own sign-in can use the
+[optional passwordless Login keyring](#optional-passwordless-login-keyring).
+See the [upstream background service guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/background-service.md).
 
 ### Optional T3 Code access from the LAN
 
-Run these steps on the native Ubuntu devbox, not in WSL. The T3 Code install
-leaves inbound access unchanged. Open the port manually only on a trusted LAN.
+For direct access on a trusted LAN, pass `-e devbox_t3code_initial_lan=true`
+when first provisioning the server. On an existing service, edit
+`~/.t3/service.env` to set `T3CODE_LAN=true`, remove any loopback
+`T3CODE_HOST` override, then run `~/.local/bin/t3 service restart`.
 
 With T3 Code running, check its listening address and your LAN settings:
 
@@ -527,9 +576,29 @@ to test authentication, routing, and DNS.
 
 ### Keyring and SSH-only use
 
-Automatic desktop login and SSH public-key login do not supply a password to
-unlock GNOME Keyring. Apps that depend on it can wait for a graphical password
-prompt after reboot. SSH, Tailscale, and Docker do not need the desktop keyring.
+The headless boot path does not require GNOME Keyring. The T3 Code server, SSH,
+Tailscale, and Docker all start independently of the desktop. If you start
+the physical desktop on demand, automatic login leaves the encrypted GNOME
+keyring locked. Desktop apps can ask you to unlock it at that point.
+
+#### Optional passwordless Login keyring
+
+Use this manual step if an MCP client or agent stores credentials in the GNOME
+Login keyring and needs to read them after a headless boot. An empty password
+leaves every secret in that keyring unencrypted on disk, including existing
+credentials. Anyone who can read the keyring files can recover those secrets.
+
+1. Start the physical desktop with `sudo systemctl start display-manager.service`.
+2. Open **Passwords and Keys** (`seahorse`) as the development user. If the app
+   is missing, install it with `sudo apt install seahorse`.
+3. Under **Passwords**, right-click **Login** and choose **Change Password**.
+4. Enter the current keyring password. Leave both new password fields blank and
+   confirm that you want to store the credentials unencrypted.
+5. After the next reboot, connect over SSH before starting the desktop and run
+   an MCP operation that uses an existing credential. It should succeed without
+   an unlock prompt.
+
+#### Browser and CLI credentials
 
 Provisioning installs `google-chrome` and `helium` command wrappers with
 `--password-store=basic`. Their application-menu launchers use those wrappers,
@@ -615,9 +684,10 @@ ansible-playbook local-devbox.yml --tags hyprland,dotfiles --ask-become-pass
 The first run builds Hyprland and HyprScreenshot from pinned sources. The
 screenshot tool uses its own toolkit and libraries, leaving Ubuntu's libraries
 in place. Once the build and config checks pass, provisioning enables GDM
-automatic login and saves **Hyprland** as the login session. It does not
-restart GDM or interrupt the running desktop. On the next boot, GDM starts the
-newer Hyprland build without a menu choice.
+automatic login and saves **Hyprland** as the login session. Starting
+`display-manager.service` uses the newer Hyprland build without a menu choice.
+To boot into the physical desktop on a devbox, provision it with
+`-e devbox_boot_graphical=true`.
 
 To use **Ubuntu** temporarily, log out and choose it in GDM. The next
 provisioning run restores Hyprland as the default.
@@ -731,8 +801,8 @@ ansible-playbook local-devbox.yml --tags fonts
 ```
 
 hypridle locks the session with hyprlock after 5 minutes without input and turns
-the monitor off 30 seconds later. After a reboot, the auto-login desktop is
-therefore open at the monitor for up to 5 minutes. Lock it immediately with
+the monitor off 30 seconds later. Starting GDM opens an unlocked desktop at the
+monitor for up to 5 minutes. Lock it immediately with
 `super + l`. hyprlock checks your login password through PAM. hypridle never
 suspends the machine.
 
@@ -985,11 +1055,19 @@ program rather than a boot-time key combination. Check the exact 7730U unit and
 firmware; do not flash another model's BIOS to obtain this setting. See
 [GEEKOM's A5 power-on guide](https://help.geekompc.com/hc/en-us/articles/11004517115919-Enable-Power-On-Auto-Start-Function-on-A5-5800H).
 
-Ansible masks suspend/hibernate targets and sets logind's idle action to ignore.
-The logind drop-in applies on the next reboot. Normal CPU idle states, frequency
-scaling, and power-saving are retained; no performance governor is forced.
-Ethernet and the home router/ONT must also recover after an outage. A UPS can
-reduce abrupt shutdowns and protect work that has not reached disk.
+Ansible selects `multi-user.target` for the next boot, masks suspend and
+hibernate, and sets logind's idle action to ignore. Changing the boot target
+leaves the current desktop session running. For Wi-Fi, use a system-wide
+NetworkManager profile that connects automatically and stores its password
+without the desktop keyring. Run `nmcli -g connection.autoconnect,connection.permissions,802-11-wireless-security.psk-flags connection show "<profile>"`
+for WPA-PSK. Expect `yes`, an empty permissions field, and `0`. The home
+router and ONT must also recover after an outage. A UPS can protect work
+that has not reached disk.
+
+The recovery playbook also detects the Realtek RTL8852BE and applies the
+documented power-saving workaround for that adapter. Existing Wi-Fi connections
+keep running during provisioning. The driver and NetworkManager pick up the
+configuration on the next boot. [Wi-Fi workaround and verification](network-adapter-workaround.md)
 
 ## Updates and idempotency
 
@@ -1046,6 +1124,8 @@ Run service commands as the same development user that provisioned the machine:
 
 ```bash
 systemctl status tailscaled.service ssh.service docker.service
+systemctl --user status t3code.service
+~/.local/bin/t3 service status
 systemctl --user status devbox-{display,desktop,chrome,browser-skill}.service
 journalctl --user -u devbox-chrome.service -b --no-pager
 journalctl --user -u devbox-display.service -b --no-pager
@@ -1116,20 +1196,24 @@ Record the following acceptance results on the actual Geekom A5:
 3. Tailscale reconnects after reboot; the device remains authorized.
 4. From outside the home network, key-authenticated SSH works through Tailscale.
    Confirm no router port-forwarding rules are needed.
-5. With no physical monitor, the display, XFCE, Chrome, and BrowserSkill services
+5. Before anyone starts the display manager, open the T3 Code HTTPS URL from a
+   second tailnet device and open an existing thread. Over SSH, confirm
+   `t3code.service` is active, `display-manager.service` is inactive, and
+   `journalctl -b -g 'starting password prompt'` has no matches.
+6. If you enabled the optional agent desktop, verify its display, XFCE, Chrome, and BrowserSkill services
    start. The extension reconnects to the named automation profile.
-6. A fresh Codex session discovers the managed skill, opens an Agent Window,
+7. A fresh Codex session discovers the managed skill, opens an Agent Window,
    interacts with a local application, and saves a readable screenshot through
    BrowserSkill. Stop its test session afterward.
-7. Disconnect SSH and VNC, wait, reconnect, and confirm the same Herdr workspaces
+8. Disconnect SSH and VNC, wait, reconnect, and confirm the same Herdr workspaces
    and panes, browser windows, and BrowserSkill sessions are still present.
-8. Run two Codex sessions in separate worktrees under
+9. Run two Codex sessions in separate worktrees under
    `~/repo/worktrees/project-a/`, with frontend ports 3001 and 3002 and different
    BrowserSkill session IDs. Each agent reaches its own app and screenshot.
-9. Test Docker/Compose networking while Tailscale and SSH are active. Confirm
+10. Test Docker/Compose networking while Tailscale and SSH are active. Confirm
    loopback-bound container ports are not reachable from another network device.
-10. Reapply Ansible, verify credentials and browser data survive, then perform
-    another unattended reboot and repeat the remote SSH/browser checks.
+11. Reapply Ansible, verify credentials and browser data survive, then perform
+    another unattended reboot and repeat the remote SSH and T3 Code checks.
 
 ## Upstream references
 

@@ -26,3 +26,13 @@
       [Login]
       IdleAction=ignore
   # Apply at the next boot without interrupting active login sessions.
+
+- name: Set the default boot target for the next boot
+  become: true
+  ansible.builtin.file:
+    src: "/usr/lib/systemd/system/{{ devbox_boot_target }}"
+    path: /etc/systemd/system/default.target
+    state: link
+    follow: false
+  vars:
+    devbox_boot_target: "{{ 'graphical.target' if devbox_boot_graphical | default(false) | bool else 'multi-user.target' }}"

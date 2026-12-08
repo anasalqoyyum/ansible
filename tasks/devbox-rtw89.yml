@@ -1,0 +1,53 @@
+- name: Detect the Realtek RTL8852BE Wi-Fi adapter
+  ansible.builtin.command:
+    argv: [lspci, -Dn, -d, "10ec:b852"]
+  register: devbox_rtl8852be
+  changed_when: false
+  check_mode: false
+
+- name: Configure the RTL8852BE power-saving workaround
+  become: true
+  when: devbox_rtl8852be.stdout != ''
+  block:
+    - name: Disable Wi-Fi power saving in the Realtek driver
+      ansible.builtin.copy:
+        dest: /etc/modprobe.d/rtw89.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          options rtw89_core disable_ps_mode=y
+          options rtw89_pci disable_clkreq=y disable_aspm_l1=y disable_aspm_l1ss=y
+
+    - name: Disable NetworkManager Wi-Fi power saving
+      ansible.builtin.copy:
+        dest: /etc/NetworkManager/conf.d/wifi-powersave.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [connection]
+          wifi.powersave = 2
+
+    - name: Read the Wi-Fi driver configuration timestamp
+      ansible.builtin.stat:
+        path: /etc/modprobe.d/rtw89.conf
+        get_checksum: false
+      register: devbox_rtw89_options
+      when: not ansible_check_mode
+
+    - name: Find installed boot images
+      ansible.builtin.find:
+        paths: /boot
+        patterns: initrd.img-*
+        file_type: file
+      register: devbox_rtw89_initramfs
+      when: not ansible_check_mode
+
+    - name: Rebuild boot images after Wi-Fi driver configuration changes
+      ansible.builtin.command:
+        argv: [update-initramfs, -u, -k, all]
+      when:
+        - not ansible_check_mode
+        - devbox_rtw89_initramfs.files | selectattr('mtime', 'lt', devbox_rtw89_options.stat.mtime) | list | length > 0
+      changed_when: true

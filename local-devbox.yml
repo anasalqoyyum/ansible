@@ -124,9 +124,17 @@
       ansible.builtin.import_tasks: tasks/devbox-firewall.yml
       tags: [devbox, firewall]
 
+    - name: Keep the Realtek RTL8852BE connected
+      ansible.builtin.import_tasks: tasks/devbox-rtw89.yml
+      tags: [devbox, devbox-recovery, wifi]
+
+    - name: Run T3 Code Nightly as a background service
+      ansible.builtin.import_tasks: tasks/devbox-t3code-server.yml
+      tags: [devbox, install, devbox-recovery, t3code-server]
+
     - name: Configure unattended power management
       ansible.builtin.import_tasks: tasks/devbox-power.yml
-      tags: [devbox, power]
+      tags: [devbox, devbox-recovery, power]
 
     # Opt-in with --tags devbox-desktop: its lingering user services leave GNOME
     # autologin on the physical monitor at a black screen.

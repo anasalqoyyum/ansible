@@ -1,0 +1,135 @@
+- name: Configure the T3 Code Nightly user service
+  vars:
+    devbox_t3code_home: "{{ ansible_facts['user_dir'] }}/.t3"
+    devbox_t3code_bin: "{{ ansible_facts['user_dir'] }}/.local/bin"
+    devbox_t3code_installer: "{{ ansible_facts['user_dir'] }}/.cache/ansible/t3code-server/install.sh"
+    devbox_t3code_drop_in: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/t3code.service.d"
+    devbox_hyprland_config: "{{ ansible_facts['user_dir'] }}/.config/hypr/hyprland.conf"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ ansible_facts['user_uid'] }}/bus"
+  block:
+    - name: Create T3 Code provisioning directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: "{{ devbox_t3code_installer | dirname }}", mode: "0700" }
+        - { path: "{{ devbox_t3code_drop_in }}", mode: "0755" }
+      register: devbox_t3code_directories
+
+    - name: Download the official T3 installer
+      ansible.builtin.get_url:
+        url: https://t3.codes/install.sh
+        dest: "{{ devbox_t3code_installer }}"
+        mode: "0600"
+        force: true
+      when: not ansible_check_mode
+
+    - name: Check for an existing T3 command
+      ansible.builtin.stat:
+        path: "{{ devbox_t3code_bin }}/t3"
+        follow: true
+      register: devbox_t3code_cli
+      when: not ansible_check_mode
+
+    - name: Read the current T3 command version
+      ansible.builtin.command:
+        argv: ["{{ devbox_t3code_bin }}/t3", --version]
+      register: devbox_t3code_previous
+      changed_when: false
+      when: not ansible_check_mode and devbox_t3code_cli.stat.exists
+
+    - name: Install the standalone T3 nightly
+      ansible.builtin.command:
+        argv: [/bin/sh, "{{ devbox_t3code_installer }}"]
+      environment:
+        T3CODE_CHANNEL: nightly
+        T3CODE_VERSION: ""
+        T3CODE_HOME: "{{ devbox_t3code_home }}"
+        T3CODE_INSTALL_BIN_DIR: "{{ devbox_t3code_bin }}"
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Check whether the T3 version changed
+      ansible.builtin.command:
+        argv: ["{{ devbox_t3code_bin }}/t3", --version]
+      register: devbox_t3code_version
+      changed_when: devbox_t3code_version.stdout != devbox_t3code_previous.stdout | default('')
+      when: not ansible_check_mode
+
+    - name: Set initial listener options and preserve existing service settings
+      ansible.builtin.copy:
+        dest: "{{ devbox_t3code_home }}/service.env"
+        mode: "0600"
+        force: false
+        content: |
+          T3CODE_PORT=3773
+          T3CODE_LAN={{ devbox_t3code_initial_lan | default(false) | bool | ternary('true', 'false') }}
+      diff: false
+      register: devbox_t3code_listener
+      when: not ansible_check_mode
+
+    - name: Give the T3 service access to user-installed provider commands
+      ansible.builtin.copy:
+        dest: "{{ devbox_t3code_drop_in }}/10-devbox.conf"
+        mode: "0644"
+        content: |
+          [Service]
+          Environment="PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin"
+          UnsetEnvironment=DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+      register: devbox_t3code_service_settings
+      when: not ansible_check_mode or not devbox_t3code_directories.results[1].changed
+
+    - name: Start the user manager at boot before login
+      become: true
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, "{{ ansible_facts['user_id'] }}"]
+        creates: "/var/lib/systemd/linger/{{ ansible_facts['user_id'] }}"
+
+    - name: Install or update the official T3 user service
+      ansible.builtin.command:
+        argv: ["{{ devbox_t3code_bin }}/t3", service, install, --base-dir, "{{ devbox_t3code_home }}"]
+      register: devbox_t3code_service
+      changed_when: "'Service installed' in devbox_t3code_service.stdout or 'Service updated' in devbox_t3code_service.stdout"
+      when: not ansible_check_mode
+
+    - name: Enable and start the T3 service
+      ansible.builtin.systemd_service:
+        name: t3code.service
+        scope: user
+        daemon_reload: true
+        enabled: true
+        state: "{{ 'restarted' if devbox_t3code_restart else 'started' }}"
+      vars:
+        devbox_t3code_restart: >-
+          {{ not devbox_t3code_service.changed and
+             (devbox_t3code_service_settings.changed or devbox_t3code_listener.changed) }}
+      when: not ansible_check_mode
+
+    - name: Verify the T3 server on the local listener
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3773/.well-known/t3/environment
+        use_proxy: false
+        return_content: true
+      register: devbox_t3code_endpoint
+      until:
+        - devbox_t3code_endpoint.status == 200
+        - devbox_t3code_endpoint.json.platform.os | default('') == 'linux'
+      retries: 30
+      delay: 2
+      when: not ansible_check_mode
+
+    - name: Check for an existing Hyprland configuration
+      ansible.builtin.stat:
+        path: "{{ devbox_hyprland_config }}"
+        follow: true
+      register: devbox_t3code_hyprland
+
+    - name: Remove the legacy T3 Code desktop autostart
+      ansible.builtin.lineinfile:
+        path: "{{ devbox_hyprland_config }}"
+        regexp: '^\s*exec-once\s*=\s*~/\.local/bin/t3code\s*$'
+        state: absent
+      when: devbox_t3code_hyprland.stat.isreg | default(false)

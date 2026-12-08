@@ -69,6 +69,53 @@ class DevboxTest(unittest.TestCase):
     def assert_no_changes(self, output):
         self.assertRegex(output, r"changed=0\s+unreachable=0\s+failed=0")
 
+    def test_rtl8852be_workaround_refreshes_stale_boot_images(self):
+        tasks = self.tasks("devbox-rtw89.yml")
+        detect, configure = tasks
+        configure.pop("become")
+        driver_options, network_options, stat, find, rebuild = configure["block"]
+        driver_config = self.root / "rtw89.conf"
+        network_config = self.root / "wifi-powersave.conf"
+        boot_image = self.root / "initrd.img-test"
+        boot_image.touch()
+        os.utime(boot_image, (1, 1))
+
+        for task, path in [
+            (driver_options, driver_config),
+            (network_options, network_config),
+        ]:
+            copy = task["ansible.builtin.copy"]
+            copy["dest"] = str(path)
+            self.assertEqual(copy.pop("owner"), "root")
+            self.assertEqual(copy.pop("group"), "root")
+        stat["ansible.builtin.stat"]["path"] = str(driver_config)
+        find["ansible.builtin.find"]["paths"] = str(self.root)
+        rebuild["ansible.builtin.command"]["argv"] = ["touch", str(boot_image)]
+
+        self.assertEqual(
+            detect["ansible.builtin.command"]["argv"], ["lspci", "-Dn", "-d", "10ec:b852"]
+        )
+        detect["ansible.builtin.command"]["argv"] = ["printf", "%s", ""]
+        self.assert_no_changes(self.play(tasks))
+        self.assertFalse(driver_config.exists())
+
+        detect["ansible.builtin.command"]["argv"][-1] = "0000:03:00.0 0280: 10ec:b852"
+        self.play(tasks, check=True)
+        self.assertFalse(driver_config.exists())
+        self.play(tasks)
+        self.assertEqual(
+            driver_config.read_text(),
+            "options rtw89_core disable_ps_mode=y\n"
+            "options rtw89_pci disable_clkreq=y disable_aspm_l1=y disable_aspm_l1ss=y\n",
+        )
+        self.assertEqual(network_config.read_text(), "[connection]\nwifi.powersave = 2\n")
+        self.assertGreaterEqual(boot_image.stat().st_mtime, driver_config.stat().st_mtime)
+        self.assert_no_changes(self.play(tasks))
+
+        os.utime(boot_image, (1, 1))
+        self.play(tasks)
+        self.assertGreaterEqual(boot_image.stat().st_mtime, driver_config.stat().st_mtime)
+
     def test_passwordless_sudo_requires_its_explicit_tag_in_the_devbox_profile(self):
         names = [t["name"] for t in self.tasks("devbox-passwordless-sudo.yml")]
         profile = yaml.safe_load((REPO / "local-devbox.yml").read_text())[0]

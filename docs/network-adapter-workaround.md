@@ -233,29 +233,18 @@ sudo reboot
 Alternatively, reinstall the Ubuntu 26.04 firmware package that owns the files,
 then rebuild the initramfs.
 
-## Ansible handoff
+## Provision with Ansible
 
-Automate the power-saving workaround as the normal GEEKOM A5 configuration.
-Keep the firmware rollback opt-in.
+The native devbox profile applies the power-saving workaround when it detects
+PCI ID `10ec:b852`. Reapply it on its own with:
 
-Recommended desired state:
+```bash
+ansible-playbook local-devbox.yml --tags wifi --ask-become-pass
+```
 
-- Manage `/etc/modprobe.d/rtw89.conf` with the four `rtw89` power options.
-- Manage `/etc/NetworkManager/conf.d/wifi-powersave.conf` with
-  `wifi.powersave = 2`.
-- Notify a handler to rebuild initramfs when the modprobe configuration changes.
-- Treat the required reboot as an explicit operational step rather than
-  unloading the Wi-Fi driver during provisioning.
-- Gate the workaround to the GEEKOM A5 devbox or verify PCI ID `10ec:b852`
-  before applying it.
-- Keep firmware `0.29.29.5` rollback behind an explicit variable such as
-  `geekom_rtl8852be_firmware_rollback: false`.
-- If firmware rollback is enabled, verify both source SHA-256 hashes before
-  writing anything under `/lib/firmware/rtw89/`.
-- Back up existing firmware before replacement and rebuild initramfs afterward.
-- Do not install the out-of-tree `lwfinger/rtw89` driver by default. Ubuntu's
-  kernel already provides `rtw89_8852be`, and mixing in-kernel and out-of-tree
-  modules makes diagnosis harder.
+Ansible writes both configuration files and rebuilds initramfs images that
+predate the driver configuration. Reboot when ready, then check the four
+module parameters above. The firmware rollback is a separate manual procedure.
 
 ## References
 
