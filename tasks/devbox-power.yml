@@ -35,4 +35,4 @@
     state: link
     follow: false
   vars:
-    devbox_boot_target: "{{ 'graphical.target' if devbox_boot_graphical | default(false) | bool else 'multi-user.target' }}"
+    devbox_boot_target: "{{ 'graphical.target' if devbox_boot_graphical | default(true) | bool else 'multi-user.target' }}"

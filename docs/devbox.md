@@ -34,11 +34,10 @@ Use these installer choices:
 Ansible does not configure disk encryption or unlocking. Adding encryption later
 means reinstalling Ubuntu and repeating the acceptance tests.
 
-The devbox boots to `multi-user.target`. SSH, Tailscale, and the T3 Code server
-start before any desktop login. Run `sudo systemctl start display-manager.service`
-when you want the physical desktop. GDM then logs your user in to Hyprland
-automatically. Anyone at the keyboard can act as you while that desktop is
-unlocked, including with root access if you enable [passwordless sudo](#optional-passwordless-sudo).
+The devbox boots into Hyprland through GDM automatic login. SSH, Tailscale, and
+the T3 Code server start independently of the desktop. Anyone at the keyboard
+can act as you while the desktop is unlocked, including with root access if you
+enable [passwordless sudo](#optional-passwordless-sudo).
 The opt-in agent desktop is a separate virtual XFCE desktop that a systemd user
 manager starts at boot through `loginctl enable-linger`. It also
 belongs to your user: anyone who can access its forwarded VNC connection can act
@@ -67,7 +66,7 @@ Do not forward SSH, VNC, BrowserSkill, or application ports on your router.
 | Start the standalone T3 Code Nightly server at boot | Pair T3 clients and authenticate any providers that need a login |
 | Install or update Chrome stable, the latest Helium AppImage, Ghostty's latest community Ubuntu package, Obsidian, OBS Studio, Spotify, and the T3 Code Nightly desktop app; install Zed | Sign in to the desktop apps as needed |
 | Install OpenVPN and WireGuard clients with graphical connection controls | Import your VPN profiles and test connections to your VPN servers |
-| Install Hyprland with Waybar, fuzzel, Hokum notifications, a wallpaper, and an idle lock screen | Start the physical desktop on demand |
+| Install Hyprland with Waybar, fuzzel, Hokum notifications, a wallpaper, and an idle lock screen, and start it at boot | Opt into text-console boot on a dedicated headless devbox |
 | Create `~/repo/` and `~/repo/worktrees/` | Clone your development repositories when needed |
 | Install, enable, and start native OpenSSH and Tailscale | Restore outbound SSH files using Ansible Vault if wanted |
 | Authorize the existing `.ssh/id_ed25519.pub` without removing other authorized keys | Install and connect the BrowserSkill Chrome extension |
@@ -576,10 +575,9 @@ to test authentication, routing, and DNS.
 
 ### Keyring and SSH-only use
 
-The headless boot path does not require GNOME Keyring. The T3 Code server, SSH,
-Tailscale, and Docker all start independently of the desktop. If you start
-the physical desktop on demand, automatic login leaves the encrypted GNOME
-keyring locked. Desktop apps can ask you to unlock it at that point.
+The T3 Code server, SSH, Tailscale, and Docker start independently of GNOME
+Keyring. GDM automatic login leaves a password-protected Login keyring locked.
+Apps that read it can prompt you to unlock it.
 
 #### Optional passwordless Login keyring
 
@@ -588,7 +586,8 @@ Login keyring and needs to read them after a headless boot. An empty password
 leaves every secret in that keyring unencrypted on disk, including existing
 credentials. Anyone who can read the keyring files can recover those secrets.
 
-1. Start the physical desktop with `sudo systemctl start display-manager.service`.
+1. If you booted to a text console, start the physical desktop with
+   `sudo systemctl start display-manager.service`.
 2. Open **Passwords and Keys** (`seahorse`) as the development user. If the app
    is missing, install it with `sudo apt install seahorse`.
 3. Under **Passwords**, right-click **Login** and choose **Change Password**.
@@ -684,10 +683,17 @@ ansible-playbook local-devbox.yml --tags hyprland,dotfiles --ask-become-pass
 The first run builds Hyprland and HyprScreenshot from pinned sources. The
 screenshot tool uses its own toolkit and libraries, leaving Ubuntu's libraries
 in place. Once the build and config checks pass, provisioning enables GDM
-automatic login and saves **Hyprland** as the login session. Starting
-`display-manager.service` uses the newer Hyprland build without a menu choice.
-To boot into the physical desktop on a devbox, provision it with
-`-e devbox_boot_graphical=true`.
+automatic login and saves **Hyprland** as the login session. If an earlier
+provisioning run left the devbox booting to a text console, restore the default
+and start the desktop without rebooting.
+
+```bash
+ansible-playbook local-devbox.yml --tags power --ask-become-pass
+sudo systemctl start display-manager.service
+```
+
+For a dedicated headless devbox, pass `-e devbox_boot_graphical=false` whenever
+you run the power tasks.
 
 To use **Ubuntu** temporarily, log out and choose it in GDM. The next
 provisioning run restores Hyprland as the default.
@@ -1055,9 +1061,10 @@ program rather than a boot-time key combination. Check the exact 7730U unit and
 firmware; do not flash another model's BIOS to obtain this setting. See
 [GEEKOM's A5 power-on guide](https://help.geekompc.com/hc/en-us/articles/11004517115919-Enable-Power-On-Auto-Start-Function-on-A5-5800H).
 
-Ansible selects `multi-user.target` for the next boot, masks suspend and
-hibernate, and sets logind's idle action to ignore. Changing the boot target
-leaves the current desktop session running. For Wi-Fi, use a system-wide
+Ansible selects `graphical.target` for the next boot by default, masks suspend
+and hibernate, and sets logind's idle action to ignore. The
+`devbox_boot_graphical=false` option selects `multi-user.target`.
+Changing the boot target takes effect on the next boot. For Wi-Fi, use a system-wide
 NetworkManager profile that connects automatically and stores its password
 without the desktop keyring. Run `nmcli -g connection.autoconnect,connection.permissions,802-11-wireless-security.psk-flags connection show "<profile>"`
 for WPA-PSK. Expect `yes`, an empty permissions field, and `0`. The home
@@ -1196,10 +1203,10 @@ Record the following acceptance results on the actual Geekom A5:
 3. Tailscale reconnects after reboot; the device remains authorized.
 4. From outside the home network, key-authenticated SSH works through Tailscale.
    Confirm no router port-forwarding rules are needed.
-5. Before anyone starts the display manager, open the T3 Code HTTPS URL from a
-   second tailnet device and open an existing thread. Over SSH, confirm
-   `t3code.service` is active, `display-manager.service` is inactive, and
-   `journalctl -b -g 'starting password prompt'` has no matches.
+5. Open the T3 Code HTTPS URL from a second tailnet device and open an existing
+   thread. Over SSH, confirm `t3code.service` is active. With the default boot
+   target, confirm the physical desktop starts Hyprland. With
+   `devbox_boot_graphical=false`, confirm `display-manager.service` stays inactive.
 6. If you enabled the optional agent desktop, verify its display, XFCE, Chrome, and BrowserSkill services
    start. The extension reconnects to the named automation profile.
 7. A fresh Codex session discovers the managed skill, opens an Agent Window,
