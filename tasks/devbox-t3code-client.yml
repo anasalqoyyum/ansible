@@ -1,0 +1,39 @@
+- name: Configure T3 Code desktop client mode
+  vars:
+    devbox_t3code_userdata: "{{ ansible_facts['user_dir'] }}/.t3/userdata"
+    devbox_t3code_desktop_settings_path: "{{ devbox_t3code_userdata }}/desktop-settings.json"
+    devbox_t3code_desktop_settings: >-
+      {{ (devbox_t3code_desktop_file.content | b64decode | from_json)
+         if devbox_t3code_desktop_file.content is defined else {} }}
+  block:
+    - name: Check for the T3 desktop settings file
+      ansible.builtin.stat:
+        path: "{{ devbox_t3code_desktop_settings_path }}"
+        follow: true
+      register: devbox_t3code_desktop_file_stat
+
+    - name: Read existing T3 desktop settings
+      ansible.builtin.slurp:
+        src: "{{ devbox_t3code_desktop_settings_path }}"
+      register: devbox_t3code_desktop_file
+      when: devbox_t3code_desktop_file_stat.stat.exists
+      no_log: true
+
+    - name: Ensure the T3 userdata directory exists
+      ansible.builtin.file:
+        path: "{{ devbox_t3code_userdata }}"
+        state: directory
+        mode: "0700"
+      register: devbox_t3code_userdata_dir
+
+    - name: Disable the desktop's embedded T3 server
+      ansible.builtin.copy:
+        dest: "{{ devbox_t3code_desktop_settings_path }}"
+        content: "{{ devbox_t3code_desktop_settings | combine({'localEnvironmentEnabled': false}) | to_nice_json(indent=2) }}\n"
+        mode: "0600"
+        follow: true
+      when:
+        - not ansible_check_mode or not devbox_t3code_userdata_dir.changed
+        - devbox_t3code_desktop_settings.localEnvironmentEnabled | default(none) is not sameas false
+      diff: false
+      no_log: true

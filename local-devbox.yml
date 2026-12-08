@@ -132,6 +132,10 @@
       ansible.builtin.import_tasks: tasks/devbox-t3code-server.yml
       tags: [devbox, install, devbox-recovery, t3code-server]
 
+    - name: Configure the T3 Code desktop to use the background service
+      ansible.builtin.import_tasks: tasks/devbox-t3code-client.yml
+      tags: [devbox, install, devbox-recovery, t3code-client]
+
     - name: Configure unattended power management
       ansible.builtin.import_tasks: tasks/devbox-power.yml
       tags: [devbox, devbox-recovery, power]

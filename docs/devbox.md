@@ -372,10 +372,9 @@ sessions. The service PATH includes binaries in `~/.local/bin` and mise shims.
 
 For an existing desktop install, finish active T3 work, take a consistent backup
 of `~/.t3/userdata` after quitting T3, then run the following as your development
-user. The background service opens the same data directory and Hyprland no
-longer starts the desktop app. Use the web client on the devbox or pair a client
-on another device. The T3 desktop app also tries to start a local backend, so
-quit the background service first if you need to run the AppImage as the host.
+user. The background service opens the same data directory. The **T3 Code
+(Nightly)** launcher in fuzzel opens the desktop client with its embedded server
+disabled.
 
 ```bash
 ansible-playbook local-devbox.yml --tags devbox-recovery --ask-become-pass
@@ -387,9 +386,22 @@ curl --fail --silent --show-error http://127.0.0.1:3773/.well-known/t3/environme
 ```
 
 Use `--tags t3code-server` to update only the server, or `--tags t3code` for
-only the AppImage. The server task seeds `~/.t3/service.env` on first install
-and preserves an existing file. Keep the loopback listener on port 3773 for
-the Tailscale proxy.
+only the AppImage. To fix **This T3 home is unavailable** on a provisioned
+devbox, quit the desktop app and apply `--tags t3code-client`. This updates
+the desktop setting without restarting the background server.
+
+Pair the desktop client once. In **Settings → Environments → Add environment**,
+choose **Remote link**. Enter `http://127.0.0.1:3773` as the host and the
+one-time token printed by the following command as the pairing code. The
+desktop saves the connection for later launches.
+
+```bash
+~/.local/bin/t3 auth pairing create --ttl 5m
+```
+
+The server task seeds `~/.t3/service.env` on first install and preserves an
+existing file. Keep the loopback listener on port 3773 for the desktop client
+and the Tailscale proxy.
 
 On a new devbox, authenticate Tailscale and enable HTTPS for the tailnet first.
 If port 443 is available, run the following command on the devbox. It creates
@@ -519,20 +531,18 @@ Start the extra swap if you added it.
 sudo systemctl start "$(systemd-escape --path --suffix=swap /swap-extra.img)"
 ```
 
-#### Set and verify the launcher environment
+#### Set and verify the service environment
 
-Insert these exports before the `exec` in `~/.local/bin/t3code`. The Vitest
-default applies per invocation to versions that support `VITEST_MAX_WORKERS`.
-The [Ansible T3 task](../tasks/devbox-apps.yml) replaces the launcher, so reapply
-the exports after any provisioning run that includes that task.
+Add these values to `~/.t3/service.env`. The Vitest default applies per
+invocation to versions that support `VITEST_MAX_WORKERS`.
 [Vitest worker settings](https://v4.vitest.dev/guide/migration.html#pool-rework)
 
 ```sh
-export CLAUDE_CODE_TMPDIR="${CLAUDE_CODE_TMPDIR:-/var/lib/t3-agent-scratch}"
-export VITEST_MAX_WORKERS="${VITEST_MAX_WORKERS:-1}"
+CLAUDE_CODE_TMPDIR=/var/lib/t3-agent-scratch
+VITEST_MAX_WORKERS=1
 ```
 
-Quit T3 and reopen it from the application menu or `~/.local/bin/t3code`.
+Finish active T3 work and run `~/.local/bin/t3 service restart`.
 Run the following from a new T3 agent command. Expect the scratch path, worker
 count `1`, an ext4 mount, matching directories, and about 8 GiB of total swap.
 Use the agent shell or inspect the T3 backend process environment. The desktop

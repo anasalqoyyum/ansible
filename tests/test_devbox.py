@@ -69,6 +69,32 @@ class DevboxTest(unittest.TestCase):
     def assert_no_changes(self, output):
         self.assertRegex(output, r"changed=0\s+unreachable=0\s+failed=0")
 
+    def test_t3_desktop_client_disables_embedded_server_and_preserves_preferences(self):
+        tasks = self.tasks("devbox-t3code-client.yml")
+        settings = self.home / ".t3/userdata/desktop-settings.json"
+
+        self.play(tasks, check=True)
+        self.assertFalse(settings.exists())
+        self.play(tasks)
+        self.assertEqual(json.loads(settings.read_text()), {"localEnvironmentEnabled": False})
+
+        preferences = {
+            "localEnvironmentEnabled": True,
+            "mainWindowBounds": {"x": 42, "y": 12, "width": 800, "height": 600},
+            "serverExposureMode": "network-accessible",
+            "futureSetting": ["keep"],
+        }
+        settings.write_text(json.dumps(preferences))
+        self.play(tasks, check=True)
+        self.assertEqual(json.loads(settings.read_text()), preferences)
+        self.play(tasks)
+        self.assertEqual(
+            json.loads(settings.read_text()),
+            {**preferences, "localEnvironmentEnabled": False},
+        )
+        self.assertEqual(settings.stat().st_mode & 0o777, 0o600)
+        self.assert_no_changes(self.play(tasks))
+
     def test_rtl8852be_workaround_refreshes_stale_boot_images(self):
         tasks = self.tasks("devbox-rtw89.yml")
         detect, configure = tasks
