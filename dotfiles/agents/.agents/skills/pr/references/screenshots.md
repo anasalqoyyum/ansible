@@ -19,6 +19,8 @@ Use [`gh --attach`](https://docs.github.com/en/github-cli/github-cli/attaching-f
 
 In the body file, reference each image by its absolute path, with descriptive alt text: `![Settings before the spacing fix](/home/me/Pictures/Screenshots/settings-before.png)`. Pass the same absolute path to `--attach`, one flag per image. Do not write `~` in the body file, because only the shell expands it. Wrap a path that contains spaces in angle brackets: `![Settings after](</mnt/c/Users/Jo Doe/Pictures/Screenshots/settings-after.png>)`.
 
+In this example, `$shots` holds the absolute path of the screenshots folder:
+
 ```sh
 gh pr create --repo "$repo" --base "$base" --head "$head" --title "$title" \
   --body-file pr.md --attach "$shots/settings-before.png" --attach "$shots/settings-after.png"
