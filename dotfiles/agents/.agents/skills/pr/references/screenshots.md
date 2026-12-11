@@ -13,6 +13,8 @@ Embed screenshots in PRs that change rendered UI. Uploaded images are visible to
 
 Uploading screenshots for a PR you are authorized to create or edit is part of that publication.
 
+When you only draft the body for the user to paste, upload nothing. Leave image references out of the draft, note which screenshots are missing, and give the user the local paths separately so they can add the images themselves.
+
 ### GitHub
 
 Use [`gh --attach`](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli), added in GitHub CLI 2.99.0. It works on GitHub.com and GitHub Enterprise Cloud (`ghe.com`) with push access to the target repository, and not on GitHub Enterprise Server. Confirm the flag with `gh pr create --help`.
@@ -30,11 +32,12 @@ gh pr edit "$pr_number" --repo "$repo" \
 
 For creation, push the intended branch first, keep the intended base and head, and add `--draft` if requested. GitHub CLI replaces each matching reference with the uploaded URL and keeps its alt text. It appends any attached file the body does not reference. Read the published body back with `gh pr view "$pr_number" --repo "$repo" --json body --jq .body` and confirm each image has a hosted URL in the intended position, with no local paths or duplicate embeds.
 
-If the PR is created through a tool that cannot attach files, publish the body without the local image references, then add the screenshots with `gh pr edit "$pr_number" --attach <file>`, which keeps the existing body and appends them.
+If the PR is created through a tool that cannot attach files, publish the body without the local image references, then add the screenshots with `gh pr edit "$pr_number" --repo "$repo" --attach <file>`, which keeps the existing body and appends them.
 
-When some uploads fail, `gh` still creates or updates the PR with the successful URLs, leaves the failed references as local paths, and exits nonzero. Do not rerun it with the original body file, because that file still holds local paths and would overwrite the hosted URLs. Read the live body first. To retry, run `gh pr edit "$pr_number" --repo "$repo" --attach <missing-file>` without a body flag, so `gh` rewrites the remaining local references in the live body. If uploads stay blocked, save the live body to a file, remove the unresolved local references, and publish it with `gh pr edit --body-file`.
+If `gh` exits nonzero, check what it published before retrying:
 
-When you only draft the body for the user to paste, nothing can be uploaded. Leave image references out of the draft, note which screenshots are missing, and give the user the local paths separately so they can drag the images into the description.
+- **Nothing uploaded:** `gh` made no change. `gh pr create` created no PR, and `gh pr edit` left the body as it was. Fix the upload problem and rerun the original command. If hosting stays blocked, publish the body without the local image references.
+- **Some uploads failed:** `gh` still created or updated the PR with the successful URLs and left the failed references as local paths in the published body. Repair it right away. Do not rerun with the original body file, because that file still holds local paths and would overwrite the hosted URLs. Retry with `gh pr edit "$pr_number" --repo "$repo" --attach <missing-file>` and no body flag, so `gh` rewrites the remaining local references in the live body. If uploads stay blocked, save the live body to a file, remove the unresolved local references, and publish it with `gh pr edit "$pr_number" --repo "$repo" --body-file <file>`.
 
 ### Bitbucket Cloud
 
