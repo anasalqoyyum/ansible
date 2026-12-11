@@ -34,10 +34,10 @@ For creation, push the intended branch first, keep the intended base and head, a
 
 If the PR is created through a tool that cannot attach files, publish the body without the local image references, then add the screenshots with `gh pr edit "$pr_number" --repo "$repo" --attach <file>`, which keeps the existing body and appends them.
 
-If `gh` exits nonzero, check what it published before retrying:
+If `gh` exits nonzero, uploads or the PR write may have failed. Check whether a PR exists and read its live body before retrying:
 
-- **Nothing uploaded:** `gh` made no change. `gh pr create` created no PR, and `gh pr edit` left the body as it was. Fix the upload problem and rerun the original command. If hosting stays blocked, publish the body without the local image references.
-- **Some uploads failed:** `gh` still created or updated the PR with the successful URLs and left the failed references as local paths in the published body. Repair it right away. Do not rerun with the original body file, because that file still holds local paths and would overwrite the hosted URLs. Retry with `gh pr edit "$pr_number" --repo "$repo" --attach <missing-file>` and no body flag, so `gh` rewrites the remaining local references in the live body. If uploads stay blocked, save the live body to a file, remove the unresolved local references, and publish it with `gh pr edit "$pr_number" --repo "$repo" --body-file <file>`.
+- **The intended body was not published:** no PR exists, or the live body is still the old one. This happens when nothing uploaded or when the create or edit request itself failed. A failed `gh pr edit` may still have applied other requested fields, such as the title. Fix the problem and rerun the original command. If hosting stays blocked, publish the body without the local image references.
+- **The intended body was published with some local paths:** repair it right away. Do not rerun with the original body file, because that file still holds local paths and would overwrite the hosted URLs. The error may not name every failed file, so list every screenshot the live body still references by local path, then run `gh pr edit "$pr_number" --repo "$repo"` with one `--attach` flag per listed file and no body flag. `gh` rewrites those references in the live body. Read the body back again. If uploads stay blocked, save the live body to a file, remove the unresolved local references, and publish it with `gh pr edit "$pr_number" --repo "$repo" --body-file <file>`.
 
 ### Bitbucket Cloud
 
