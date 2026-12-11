@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.9.1",
   "defaultProvider": "openai",
   "defaultModel": "gpt-6.2-sol",
   "defaultThinkingLevel": "high",
@@ -16,7 +16,12 @@
     "npm:pi-token-speed",
     "git:github.com/anasalqoyyum/pi-durable-subagents",
     "git:github.com/anasalqoyyum/pi-kenari",
-    "git:github.com/aliceisjustplaying/pi-you-should-know",
+    {
+      "source": "git:github.com/aliceisjustplaying/pi-you-should-know",
+      "extensions": [
+        "-extensions/you-should-know/index.ts"
+      ]
+    },
     "npm:pi-advisor-flow",
     "npm:pi-context-view"
   ],
@@ -79,13 +84,14 @@
   },
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@vanillagreen/pi-web-tools\",\"scope\":\"user\"}": "4.2.1",
-    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.0",
-    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.9.0"
+    "{\"source\":\"npm:pi-advisor-flow\",\"scope\":\"user\"}": "0.18.2",
+    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.10.0"
   },
   "notices": {
     "cacheMisses": true,
     "cacheWarming": true,
     "compactionCosts": true,
     "reasoningDrops": true
-  }
+  },
+  "radiusIntroShown": true
 }
