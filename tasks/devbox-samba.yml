@@ -1,0 +1,54 @@
+- name: Install Samba without starting the default shares
+  become: true
+  ansible.builtin.apt:
+    name: [samba, smbclient, ufw]
+    state: present
+    cache_valid_time: 3600
+    install_recommends: false
+    policy_rc_d: 101
+  register: devbox_samba_packages
+
+- name: Create the music library
+  become: true
+  ansible.builtin.file:
+    path: /srv/music
+    state: directory
+    owner: "{{ ansible_facts['user_id'] }}"
+    group: "{{ ansible_facts['user_gid'] }}"
+    mode: "0755"
+
+- name: Configure the music share
+  become: true
+  when: not (ansible_check_mode and devbox_samba_packages.changed)
+  block:
+    - name: Disable NetBIOS discovery
+      ansible.builtin.systemd_service:
+        name: nmbd.service
+        state: stopped
+        enabled: false
+
+    - name: Restrict Samba to the home LAN
+      ansible.builtin.template:
+        src: devbox/smb.conf.j2
+        dest: /etc/samba/smb.conf
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+        validate: /usr/bin/testparm -s %s
+      register: devbox_samba_config
+
+    - name: Start Samba and apply configuration changes
+      ansible.builtin.systemd_service:
+        name: smbd.service
+        enabled: true
+        state: "{{ 'restarted' if devbox_samba_config.changed else 'started' }}"
+
+    - name: Allow SMB from the home LAN
+      community.general.ufw:
+        rule: allow
+        direction: in
+        interface: "{{ devbox_samba_interface }}"
+        from_ip: "{{ devbox_samba_network }}"
+        to_port: "445"
+        proto: tcp

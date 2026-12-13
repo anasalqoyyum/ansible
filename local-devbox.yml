@@ -124,6 +124,20 @@
       ansible.builtin.import_tasks: tasks/devbox-firewall.yml
       tags: [devbox, firewall]
 
+    - name: Share music on the home LAN
+      ansible.builtin.import_tasks: tasks/devbox-samba.yml
+      vars:
+        devbox_samba_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+        devbox_samba_network: "192.168.1.0/24"
+      tags: [never, devbox-samba]
+
+    - name: Stream music with Navidrome
+      ansible.builtin.import_tasks: tasks/devbox-navidrome.yml
+      vars:
+        devbox_navidrome_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+        devbox_navidrome_network: "192.168.1.0/24"
+      tags: [never, devbox-navidrome]
+
     - name: Keep the Realtek RTL8852BE connected
       ansible.builtin.import_tasks: tasks/devbox-rtw89.yml
       tags: [devbox, devbox-recovery, wifi]

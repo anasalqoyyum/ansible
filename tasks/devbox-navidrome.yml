@@ -1,0 +1,81 @@
+- name: Create the music library and persistent Navidrome directories
+  become: true
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ ansible_facts['user_id'] }}"
+    group: "{{ ansible_facts['user_gid'] }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /srv/music, mode: "0755" }
+    - { path: /srv/navidrome, mode: "0700" }
+
+- name: Check the devbox firewall
+  become: true
+  ansible.builtin.command: ufw status verbose
+  environment:
+    LC_ALL: C
+  register: devbox_navidrome_firewall
+  changed_when: false
+  check_mode: false
+  failed_when: >-
+    'Status: active' not in devbox_navidrome_firewall.stdout or
+    'Default: deny (incoming)' not in devbox_navidrome_firewall.stdout
+
+- name: Check for a Navidrome administrator before allowing network access
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -c
+      - |
+        import pathlib, sqlite3
+        db = pathlib.Path("/srv/navidrome/navidrome.db")
+        if db.exists():
+            with sqlite3.connect(db.as_uri() + "?mode=ro", uri=True) as connection:
+                if connection.execute("SELECT 1 FROM user WHERE is_admin = 1 LIMIT 1").fetchone():
+                    print("ready")
+  register: devbox_navidrome_admin
+  changed_when: false
+  check_mode: false
+
+- name: Run Navidrome with read-only access to music
+  become: true
+  community.docker.docker_container:
+    name: navidrome
+    image: deluan/navidrome:0.65.0
+    user: "{{ ansible_facts['user_uid'] }}:{{ ansible_facts['user_gid'] }}"
+    restart_policy: unless-stopped
+    network_mode: host
+    env:
+      ND_ADDRESS: "{{ '0.0.0.0' if devbox_navidrome_admin.stdout == 'ready' else '127.0.0.1' }}"
+      ND_SCANNER_SCHEDULE: "@every 5m"
+      ND_DEFAULTDOWNSAMPLINGFORMAT: "opus"
+      ND_TRANSCODINGCACHESIZE: "2GB"
+    volumes:
+      - /srv/navidrome:/data
+      - /srv/music:/music:ro
+
+- name: Wait for Navidrome to respond
+  ansible.builtin.uri:
+    url: http://127.0.0.1:4533/ping
+  register: devbox_navidrome_ping
+  until: devbox_navidrome_ping.status == 200
+  retries: 45
+  delay: 2
+  when: not ansible_check_mode
+
+- name: Allow Navidrome on the home LAN and Tailscale
+  become: true
+  community.general.ufw:
+    rule: allow
+    direction: in
+    interface: "{{ item.interface }}"
+    from_ip: "{{ item.source }}"
+    to_port: "4533"
+    proto: tcp
+  loop:
+    - interface: "{{ devbox_navidrome_interface }}"
+      source: "{{ devbox_navidrome_network }}"
+    - interface: tailscale0
+      source: any
+  when: devbox_navidrome_admin.stdout == "ready"
