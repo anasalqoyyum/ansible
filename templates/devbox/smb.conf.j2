@@ -1,0 +1,18 @@
+[global]
+    server role = standalone server
+    interfaces = 127.0.0.1 {{ devbox_samba_network }}
+    bind interfaces only = yes
+    hosts allow = 127.0.0.1 {{ devbox_samba_network }}
+    smb ports = 445
+    disable netbios = yes
+    load printers = no
+    printing = bsd
+    printcap name = /dev/null
+
+[Music]
+    path = /srv/music
+    valid users = {{ ansible_facts['user_id'] }}
+    guest ok = no
+    read only = no
+    create mask = 0644
+    directory mask = 0755

@@ -878,6 +878,99 @@ rate limits interrupted an installer, authenticate and rerun bootstrap.
 Local authentication data, Chrome cookies, BrowserSkill state, and caches are not committed or reset by
 provisioning.
 
+## Optional LAN music share
+
+Use Samba to copy and manage music from the Windows desktop. The devbox
+stores the library in `/srv/music`. Only the provisioning user can sign in
+to the share. Local users can read the music.
+
+Run this once on the devbox after the initial bootstrap. The task backs up
+and replaces `/etc/samba/smb.conf`, so review any existing shares first.
+The default home network is `192.168.1.0/24`. For another subnet, add
+`-e devbox_samba_network=192.168.50.0/24` with your actual subnet.
+
+```bash
+ansible-playbook local-devbox.yml --tags devbox-samba --ask-become-pass
+sudo smbpasswd -a "$USER"
+ip -4 route get 192.168.1.1
+```
+
+Choose a separate Samba password. Ansible leaves it unchanged on later runs.
+UFW allows TCP 445 from the home subnet on the default IPv4 interface.
+Use `-e devbox_samba_interface=enp2s0` to select a different LAN interface.
+If you change interfaces or networks, remove the old rule with
+`sudo ufw status numbered` and `sudo ufw delete NUMBER`.
+Keep port 445 off the router's forwarding list.
+
+In Windows File Explorer, open `\\192.168.1.159\Music`. Replace the IP
+with the devbox address after `src` in the route output. Sign in with
+the devbox username and Samba password. A DHCP reservation keeps the path
+stable. Use the LAN address even if both machines run Tailscale.
+
+For a large library, edit the source and destination below in PowerShell.
+The first command resumes interrupted copies. The second lists differences
+without writing anything.
+
+```powershell
+$source = 'F:\Libraries\Music'
+$share = '\\192.168.1.159\Music'
+robocopy $source $share /E /Z /XJ /R:3 /W:5 /FFT
+robocopy $source $share /E /L /XJ /FFT
+```
+
+Check for zero failed files and no pending copies. The comparison uses file
+sizes and timestamps. Keep the desktop copy as a backup.
+
+## Optional Navidrome music server
+
+Navidrome streams the files you copy over Samba. Docker mounts `/srv/music`
+read-only at `/music`. Navidrome watches for changes and scans every five
+minutes. During a large transfer, some albums will appear before all their
+tracks arrive.
+
+Run these commands as the devbox user after the Docker and UFW bootstrap.
+Skip the collection install if the bootstrap used the current requirements.
+
+```bash
+ansible-galaxy collection install -r requirements.yml
+ansible-playbook local-devbox.yml --tags devbox-navidrome --ask-become-pass
+```
+
+On a fresh install, Navidrome listens on localhost until you create an
+administrator. For remote setup, run `ssh -N -L 4533:127.0.0.1:4533 anas@en`
+on your computer. Replace `anas@en` with your SSH destination.
+
+1. Open <http://127.0.0.1:4533> and create the administrator account.
+2. Rerun the same playbook command on the devbox to enable network access.
+3. Open `http://<devbox-ip>:4533` in a browser or a Subsonic client.
+   Use `tailscale ip -4` on the devbox to find its Tailscale address.
+
+UFW allows TCP 4533 on `tailscale0` and from `192.168.1.0/24` on the default
+IPv4 interface. Override `devbox_navidrome_network` and
+`devbox_navidrome_interface` if needed. Use Tailscale outside the trusted
+LAN and leave router port forwarding off.
+If you change the LAN interface or subnet, find the old port 4533 rule with
+`sudo ufw status numbered` and remove it with `sudo ufw delete NUMBER`.
+
+### Streaming over Tailscale
+
+For a remote player, start with a streaming limit of 128 kbps. Try 96 kbps
+if playback stalls on a DERP relay. In a Subsonic app, select Opus or let
+the server choose the format. A request for original audio bypasses
+transcoding. Use a separate player for original quality at home.
+
+Navidrome uses Opus when a client requests a lower bitrate without specifying
+a format. It caches up to 2 GB of transcoded audio on the devbox. The cache
+saves encoding work on repeat plays. Each play still transfers the audio.
+Navidrome does not switch quality when Tailscale changes between direct
+and relayed connections.
+
+### Maintenance
+
+Docker restarts Navidrome after a reboot unless you stopped it manually.
+Before upgrading the image in `tasks/devbox-navidrome.yml`, stop the
+container and back up `/srv/navidrome`. Back up the music separately.
+
 ## Remote desktop and Chrome
 
 This desktop is opt-in and not installed by bootstrap. Its services left GNOME
