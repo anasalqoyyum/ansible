@@ -1,6 +1,6 @@
 personality = "pragmatic"
-model = "gpt-6.2-sol"
-model_reasoning_effort = "high"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
 model_verbosity = "low"
 model_reasoning_summary = "detailed"
 # model_provider = "cliproxyapi"
@@ -43,8 +43,8 @@ screen_reader_detection_done = true
 [model_providers.cliproxyapi]
 name = "EasyCLIProxyAPI"
 base_url = "http://127.0.0.1:8317/v1"
-model_catalog_url = "http://127.0.0.1:8317/v1/models"
 wire_api = "responses"
 supports_websockets = true
-env_key = "CPA_PROXY_API_KEY"
+capabilities.remote_compaction = "v2"
+# env_key = "CPA_PROXY_API_KEY"
 # experimental_bearer_token = "CPA_PROXY_API_KEY"
