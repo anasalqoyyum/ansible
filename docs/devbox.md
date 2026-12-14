@@ -928,6 +928,10 @@ read-only at `/music`. Navidrome watches for changes and scans every five
 minutes. During a large transfer, some albums will appear before all their
 tracks arrive.
 
+Routine scans mark missing tracks, albums and artists. A full rescan removes
+missing entries from the database. Wait until transfers finish and verify
+that `/srv/music` is available before starting a full rescan.
+
 Run these commands as the devbox user after the Docker and UFW bootstrap.
 Skip the collection install if the bootstrap used the current requirements.
 
