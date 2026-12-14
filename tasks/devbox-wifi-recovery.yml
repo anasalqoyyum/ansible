@@ -1,0 +1,57 @@
+- name: Find the RTL8852BE network interface
+  ansible.builtin.shell: |
+    for device in /sys/bus/pci/drivers/rtw89_8852be/*/net/*; do
+      if [ -d "$device" ]; then
+        basename "$device"
+        break
+      fi
+    done
+  changed_when: false
+  check_mode: false
+  register: devbox_wifi_interface
+
+- name: Manage Wi-Fi recovery on the Realtek devbox
+  become: true
+  when: devbox_wifi_interface.stdout != ''
+  block:
+    - name: Install the Wi-Fi recovery script
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/files/devbox/wifi-recovery"
+        dest: /usr/local/sbin/devbox-wifi-recovery
+        owner: root
+        group: root
+        mode: "0755"
+        validate: /bin/bash -n %s
+      register: devbox_wifi_script
+
+    - name: Install the Wi-Fi recovery service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/devbox-wifi-recovery.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Recover stalled Realtek Wi-Fi on the devbox
+          After=NetworkManager.service
+          Wants=NetworkManager.service
+
+          [Service]
+          ExecStart=/usr/local/sbin/devbox-wifi-recovery {{ devbox_wifi_interface.stdout }}
+          Restart=on-failure
+          RestartSec=30
+
+          [Install]
+          WantedBy=multi-user.target
+      register: devbox_wifi_unit
+
+    - name: Set Wi-Fi recovery startup and runtime state
+      ansible.builtin.systemd_service:
+        name: devbox-wifi-recovery.service
+        daemon_reload: "{{ devbox_wifi_unit.changed }}"
+        enabled: "{{ devbox_wifi_recovery | default(true) | bool }}"
+        state: >-
+          {{ 'stopped' if not (devbox_wifi_recovery | default(true) | bool)
+             else 'restarted' if devbox_wifi_script.changed or devbox_wifi_unit.changed
+             else 'started' }}
+      when: not (ansible_check_mode and devbox_wifi_unit.changed)

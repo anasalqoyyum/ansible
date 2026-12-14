@@ -38,6 +38,13 @@
   changed_when: false
   check_mode: false
 
+- name: Install the Favorites smart playlist
+  ansible.builtin.copy:
+    src: files/devbox/Favorites.nsp
+    dest: /srv/music/Favorites.nsp
+    mode: "0644"
+  when: devbox_navidrome_admin.stdout == "ready"
+
 - name: Run Navidrome with read-only access to music
   become: true
   community.docker.docker_container:

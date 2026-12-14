@@ -1,0 +1,8 @@
+{
+  "name": "Favorites",
+  "all": [
+    { "is": { "loved": true } }
+  ],
+  "sort": "dateLoved",
+  "order": "desc"
+}

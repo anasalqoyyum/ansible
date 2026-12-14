@@ -24,7 +24,7 @@ Use these installer choices:
   outbound SSH key if you restored it.
 - Leave **Install third-party software for graphics and Wi-Fi hardware**
   unchecked. The 7730U's Radeon graphics use Ubuntu's open-source `amdgpu`
-  driver, and the devbox uses Ethernet. If `ubuntu-drivers devices` lists a
+  driver. If `ubuntu-drivers devices` lists a
   driver later, install it with `sudo ubuntu-drivers install`.
 - Leave **Download and install support for additional media formats**
   unchecked. Nothing plays media on the devbox, and Chrome bundles its own
@@ -945,6 +945,11 @@ on your computer. Replace `anas@en` with your SSH destination.
 3. Open `http://<devbox-ip>:4533` in a browser or a Subsonic client.
    Use `tailscale ip -4` on the devbox to find its Tailscale address.
 
+After you create the administrator, the second run installs
+`/srv/music/Favorites.nsp`. Navidrome imports it on the next library scan.
+The Favorites smart playlist lists loved songs with the most recently
+loved first.
+
 UFW allows TCP 4533 on `tailscale0` and from `192.168.1.0/24` on the default
 IPv4 interface. Override `devbox_navidrome_network` and
 `devbox_navidrome_interface` if needed. Use Tailscale outside the trusted
@@ -1178,6 +1183,31 @@ The recovery playbook also detects the Realtek RTL8852BE and applies the
 documented power-saving workaround for that adapter. Existing Wi-Fi connections
 keep running during provisioning. The driver and NetworkManager pick up the
 configuration on the next boot. [Wi-Fi workaround and verification](network-adapter-workaround.md)
+
+### Automatic Wi-Fi recovery
+
+On devboxes with the RTL8852BE driver loaded, Ansible enables
+`devbox-wifi-recovery.service` at boot. Every 30 seconds it pings the IPv4
+gateway through the Realtek interface. The router must answer pings.
+The service skips checks when Wi-Fi is off or another interface has the
+preferred IPv4 default route.
+
+After three consecutive failures, including a missing gateway, the service
+asks NetworkManager to reactivate the current profile or connect a saved
+profile. If the next check fails, it disconnects the interface, brings it
+down and up, and reconnects. If that fails too, checks pause for five minutes.
+The service never reloads the driver or reboots the devbox.
+
+To apply just this service and inspect its logs, run
+
+```bash
+ansible-playbook local-devbox.yml --tags wifi-recovery
+journalctl -u devbox-wifi-recovery.service -b
+```
+
+To stop and disable it, run the same playbook command with
+`-e devbox_wifi_recovery=false`. Keep that override on future devbox runs
+to leave it disabled.
 
 ## Updates and idempotency
 

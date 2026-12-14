@@ -1,0 +1,49 @@
+#!/bin/bash
+set -euo pipefail
+export LC_ALL=C
+interface=$1
+failures=0
+
+while sleep 30; do
+    primary=$(ip -4 route show default | awk 'NR == 1 { for (i = 1; i < NF; i++) if ($i == "dev") print $(i+1) }')
+    if [[ -n $primary && $primary != "$interface" ]] || [[ $(nmcli radio wifi) != enabled ]]; then
+        failures=0
+        continue
+    fi
+
+    gateway=$(nmcli -g IP4.GATEWAY device show "$interface")
+    if [[ -n $gateway ]] && ping -n -q -I "$interface" -c 1 -W 2 "$gateway" >/dev/null; then
+        if (( failures )); then
+            echo "$interface recovered after $failures failed checks"
+        fi
+        failures=0
+        continue
+    fi
+
+    failures=$((failures + 1))
+    echo "$interface failed check $failures, gateway ${gateway:-missing}"
+    case $failures in
+        1|2) continue ;;
+        3)
+            echo "Reconnecting $interface"
+            profile=$(nmcli -g GENERAL.CON-UUID device show "$interface")
+            if [[ -n $profile ]]; then
+                nmcli --wait 25 connection up uuid "$profile" ifname "$interface" || echo "Reactivation failed"
+                continue
+            fi
+            ;;
+        4)
+            echo "Resetting $interface"
+            nmcli --wait 10 device disconnect "$interface" || echo "Could not disconnect $interface"
+            ip link set "$interface" down || echo "Could not bring $interface down"
+            ip link set "$interface" up || echo "Could not bring $interface up"
+            ;;
+        *)
+            echo "Recovery failed, waiting five minutes before retrying"
+            sleep 270
+            failures=0
+            continue
+            ;;
+    esac
+    nmcli --wait 25 device connect "$interface" || echo "Connection attempt failed"
+done

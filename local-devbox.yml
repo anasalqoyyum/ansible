@@ -142,6 +142,10 @@
       ansible.builtin.import_tasks: tasks/devbox-rtw89.yml
       tags: [devbox, devbox-recovery, wifi]
 
+    - name: Recover a stalled devbox Wi-Fi connection
+      ansible.builtin.import_tasks: tasks/devbox-wifi-recovery.yml
+      tags: [devbox, devbox-recovery, wifi, wifi-recovery]
+
     - name: Run T3 Code Nightly as a background service
       ansible.builtin.import_tasks: tasks/devbox-t3code-server.yml
       tags: [devbox, install, devbox-recovery, t3code-server]
