@@ -21,14 +21,14 @@
   ],
   "skills": {
     "bkt": {
-      "commit": "ef9b7b963d2845a8a1ed719ee04df51be0bef08a",
+      "commit": "2b9194028d43a6de46e8ffaff76976f6e9ac8fff",
       "installedAt": "2026-04-04T09:27:18.615Z",
-      "skillFolderHash": "b2e2f8700b25279113b162a7cb2eb6e75d4d02c0",
+      "skillFolderHash": "44931a079706bb7b7e640a9b2051ddc0d80ca594",
       "skillPath": "skills/bkt/SKILL.md",
       "source": "avivsinai/bitbucket-cli",
       "sourceType": "github",
       "sourceUrl": "https://github.com/avivsinai/bitbucket-cli.git",
-      "updatedAt": "2026-12-05T18:11:34.851Z"
+      "updatedAt": "2026-12-15T00:55:07.604Z"
     },
     "bro": {
       "installedAt": "2026-08-15T03:17:30.105Z",
@@ -98,14 +98,14 @@
       "updatedAt": "2026-10-29T17:57:02.933Z"
     },
     "impeccable": {
-      "commit": "fd00b34ef636a3b69b82e500b18370664dc9274e",
+      "commit": "98f0b42c348da5d7beb45b7f438b8cb98d397e90",
       "installedAt": "2026-07-30T10:12:48.883Z",
-      "skillFolderHash": "19e0d5c8a00c4e57398a3f731660ebe0435cb385",
+      "skillFolderHash": "c245a6074e9487be0b672a7590c62a27d3e132b8",
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "source": "pbakaus/impeccable",
       "sourceType": "github",
       "sourceUrl": "https://github.com/pbakaus/impeccable.git",
-      "updatedAt": "2026-12-05T18:11:35.293Z"
+      "updatedAt": "2026-12-15T00:55:10.789Z"
     },
     "install-anti-slop": {
       "commit": "63dbb09f73438e550a6991dc6d778f979ffbf183",
@@ -118,23 +118,24 @@
       "updatedAt": "2026-12-05T18:11:35.536Z"
     },
     "opentui": {
-      "commit": "7a04471bebac0fb6be29cad2243a88d6d28690e3",
+      "commit": "5cbcc0598cc6159b6491369536ea52b202b0ffe1",
       "installedAt": "2026-02-26T10:38:31.982Z",
-      "skillFolderHash": "c744a2c9a0bacfc4482b9c97617dac2e5231202a",
+      "skillFolderHash": "f8b4aa3fcbff70fbe19e3b196635e466a1a5a8ba",
       "skillPath": "packages/web/src/content/SKILL.md",
       "source": "anomalyco/opentui",
       "sourceType": "github",
       "sourceUrl": "https://github.com/anomalyco/opentui.git",
-      "updatedAt": "2026-12-05T18:11:34.756Z"
+      "updatedAt": "2026-12-15T00:55:13.230Z"
     },
     "security-audit": {
+      "commit": "15939b9ecd55c2dcf402c1fb053d370ac94da467",
       "installedAt": "2026-07-30T10:35:20.790Z",
-      "skillFolderHash": "ccbc33ed119b28c3ef7b44a7e2081ab191ad63af",
+      "skillFolderHash": "2ab4c0e64182a0691c6c26ec58deb5ee2572000c",
       "skillPath": "skills/security-audit/SKILL.md",
       "source": "cloudflare/security-audit-skill",
       "sourceType": "github",
       "sourceUrl": "https://github.com/cloudflare/security-audit-skill.git",
-      "updatedAt": "2026-10-01T15:30:21.429Z"
+      "updatedAt": "2026-12-15T00:55:19.540Z"
     },
     "show-me": {
       "installedAt": "2026-08-15T03:20:43.955Z",
