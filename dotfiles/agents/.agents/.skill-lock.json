@@ -98,14 +98,14 @@
       "updatedAt": "2026-10-29T17:57:02.933Z"
     },
     "impeccable": {
-      "commit": "98f0b42c348da5d7beb45b7f438b8cb98d397e90",
+      "commit": "a5e851836e762f73cd00282c20e4311ac059303f",
       "installedAt": "2026-07-30T10:12:48.883Z",
-      "skillFolderHash": "c245a6074e9487be0b672a7590c62a27d3e132b8",
+      "skillFolderHash": "7ca1e37cae01e88e2eb298743607d8a04b41b223",
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "source": "pbakaus/impeccable",
       "sourceType": "github",
       "sourceUrl": "https://github.com/pbakaus/impeccable.git",
-      "updatedAt": "2026-12-15T00:55:10.789Z"
+      "updatedAt": "2026-12-15T16:01:10.558Z"
     },
     "install-anti-slop": {
       "commit": "63dbb09f73438e550a6991dc6d778f979ffbf183",
@@ -118,24 +118,24 @@
       "updatedAt": "2026-12-05T18:11:35.536Z"
     },
     "opentui": {
-      "commit": "5cbcc0598cc6159b6491369536ea52b202b0ffe1",
+      "commit": "514532afbe14fa133a3ad3ec381d7d5053b72e52",
       "installedAt": "2026-02-26T10:38:31.982Z",
-      "skillFolderHash": "f8b4aa3fcbff70fbe19e3b196635e466a1a5a8ba",
+      "skillFolderHash": "f4f283aad2e4f8c4ed23dbe26e9a8bb3e0892a71",
       "skillPath": "packages/web/src/content/SKILL.md",
       "source": "anomalyco/opentui",
       "sourceType": "github",
       "sourceUrl": "https://github.com/anomalyco/opentui.git",
-      "updatedAt": "2026-12-15T00:55:13.230Z"
+      "updatedAt": "2026-12-15T16:01:11.864Z"
     },
     "security-audit": {
-      "commit": "15939b9ecd55c2dcf402c1fb053d370ac94da467",
+      "commit": "8304034de403082b389a20eeef0e19ad4bc2078c",
       "installedAt": "2026-07-30T10:35:20.790Z",
-      "skillFolderHash": "2ab4c0e64182a0691c6c26ec58deb5ee2572000c",
+      "skillFolderHash": "c84851562c857e20cfa80ed59bf5f5f10e336119",
       "skillPath": "skills/security-audit/SKILL.md",
       "source": "cloudflare/security-audit-skill",
       "sourceType": "github",
       "sourceUrl": "https://github.com/cloudflare/security-audit-skill.git",
-      "updatedAt": "2026-12-15T00:55:19.540Z"
+      "updatedAt": "2026-12-15T16:01:12.566Z"
     },
     "show-me": {
       "installedAt": "2026-08-15T03:20:43.955Z",
