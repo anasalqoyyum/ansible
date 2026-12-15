@@ -105,6 +105,38 @@
     - dotfiles
     - stow
 
+- name: Find repo skill definitions
+  ansible.builtin.find:
+    paths: "{{ playbook_dir }}/dotfiles/agents/.agents/skills"
+    patterns: SKILL.md
+    recurse: true
+    depth: 2
+  register: repo_skill_definitions
+  tags: [install, dotfiles, stow]
+
+# Passing each directory without a trailing slash scopes --delete to that skill.
+- name: Mirror repo skills into staged dotfiles
+  vars:
+    skill_dirs: >-
+      {{ repo_skill_definitions.files | map(attribute='path') | map('dirname')
+         | reject('search', '(?i)/synced$')
+         | reject('equalto', playbook_dir ~ '/dotfiles/agents/.agents/skills') | list }}
+    skills_dest: "{{ lookup('env', 'HOME') }}/.dotfiles/agents/.agents/skills"
+  ansible.builtin.command:
+    argv: >-
+      {{ ['rsync', '--archive', '--checksum', '--delete', '--itemize-changes',
+          '--exclude=.git', '--exclude=.gitignore', '--exclude=*.log',
+          '--exclude-from=' ~ playbook_dir ~ '/dotfiles/.sync-exclude']
+         + (['--dry-run'] if ansible_check_mode else [])
+         + skill_dirs + [skills_dest ~ '/'] }}
+  when:
+    - skill_dirs | length > 0
+    - not ansible_check_mode or skills_dest is directory
+  register: skill_sync
+  changed_when: skill_sync.stdout != ""
+  check_mode: false
+  tags: [install, dotfiles, stow]
+
 - name: Make scripts executable
   file:
     path: "{{ lookup('env', 'HOME') }}/.dotfiles/{{ item }}"
@@ -236,7 +268,7 @@
   register: dotfiles_skill_prune
   changed_when: >-
     dotfiles_skill_prune.stdout_lines
-    | select('match', '^(Would |Removed |Unlinked |Recorded )') | list | length > 0
+    | select('match', '^(Would |Moved |Removed |Unlinked |Recorded )') | list | length > 0
   check_mode: false
   delegate_to: localhost
   tags:
@@ -285,6 +317,7 @@
   ansible.builtin.find:
     paths: "{{ lookup('env', 'HOME') }}/.agents/skills"
     file_type: directory
+    excludes: synced
   register: shared_agent_skills
   tags:
     - install

@@ -1,5 +1,7 @@
 .stow.log
 node_modules/
+/agents/.agents/skills/synced/
+/claude/.claude/skills/synced/
 /claude/.claude/hooks/herdr-agent-state.sh
 /herdr/.config/herdr/.plugins.lock
 /herdr/.config/herdr/plugins.json

@@ -223,6 +223,14 @@ class DotfilesTest(unittest.TestCase):
 
         output = self.root / "copy-output"
         self.write(output / "agents/.agents/skills/old/SKILL.md", "old\n")
+        self.copy_local(output)
+        copied = output / "agents/.agents/skills"
+        self.assertEqual(
+            sorted(path.name for path in copied.iterdir()), ["kept", "new"]
+        )
+        self.assertEqual((copied / "kept/SKILL.md").read_text(), "v2\n")
+
+    def copy_local(self, output):
         self.run_command(
             [
                 "make",
@@ -235,11 +243,6 @@ class DotfilesTest(unittest.TestCase):
             ],
             cwd=REPO,
         )
-        copied = output / "agents/.agents/skills"
-        self.assertEqual(
-            sorted(path.name for path in copied.iterdir()), ["kept", "new"]
-        )
-        self.assertEqual((copied / "kept/SKILL.md").read_text(), "v2\n")
 
     def test_sync_keeps_agents_skills_link_and_skills_missing_from_repo(self):
         self.env["STOW_FOLDERS"] = "agents"
@@ -255,7 +258,7 @@ class DotfilesTest(unittest.TestCase):
     def test_ansible_prunes_only_unchanged_retired_skills_and_their_claude_links(self):
         self.env["STOW_FOLDERS"] = "agents"
         source = self.source / "agents/.agents/skills"
-        for name in ("retired", "edited", "link-replaced"):
+        for name in ("retired", "edited", "link-replaced", "active"):
             self.write(source / name / "SKILL.md", "repo skill\n")
 
         utils = self.source.parent / "utils"
@@ -267,6 +270,8 @@ class DotfilesTest(unittest.TestCase):
             "Preserve local state behind legacy directory symlinks",
             "Sync dotfiles from repo (idempotent)",
             "Preview dotfiles sync changes in check mode",
+            "Find repo skill definitions",
+            "Mirror repo skills into staged dotfiles",
             "Make scripts executable",
             "Run stow to create symlinks",
             "Ensure Claude skills directory exists",
@@ -294,9 +299,12 @@ class DotfilesTest(unittest.TestCase):
         claude = self.home / ".claude/skills"
         self.assertTrue(shared.is_symlink())
         self.assertTrue((claude / "retired").is_symlink())
+        stale = shared / "active/agents/openai.yaml"
+        self.write(stale, "stale metadata")
         self.write(shared / "local/SKILL.md", "local skill\n")
         self.write(shared / "edited/SKILL.md", "local edit\n")
-        self.write(claude / "synced/cloud-skill/SKILL.md", "cloud skill\n")
+        (claude / "synced").symlink_to(shared / "synced")
+        self.write(shared / "synced/cloud-skill/SKILL.md", "cloud skill\n")
         (claude / "link-replaced").unlink()
         (claude / "link-replaced").symlink_to(shared / "local")
         (source / "retired").rename(source / "renamed")
@@ -305,14 +313,28 @@ class DotfilesTest(unittest.TestCase):
 
         before = self.snapshot()
         preview = self.run_command(argv + ["--check", "-v"]).stdout
+        self.assertIn("active/agents/openai.yaml", preview)
         self.assertIn("Would remove retired skill", preview)
         self.assertIn("Would unlink retired Claude skill", preview)
+        self.assertIn("Would move Claude cloud skills", preview)
         self.assertEqual(self.snapshot(), before)
 
         def prune_result(output):
             return output.split("Prune retired repo-managed skills", 1)[1].split("TASK [", 1)[0]
 
         self.assertIn("changed: [localhost]", prune_result(self.run_command(argv).stdout))
+        self.assertFalse(stale.parent.exists())
+        state = json.loads((self.home / ".local/state/ansible/dotfile-skills.json").read_text())
+        self.assertIn("active", state[".dotfiles/agents/.agents/skills"])
+        self.assertFalse((claude / "synced").is_symlink())
+        self.assertFalse((shared / "synced").exists())
+        self.write(shared / "synced/SKILL.md", "unmanaged\n")
+        output = self.root / "copy-output"
+        self.copy_local(output)
+        copied = output / "agents/.agents/skills/active"
+        self.assertFalse((copied.parent / "synced").exists())
+        self.assertTrue((copied / "SKILL.md").is_file())
+        self.assertFalse((copied / "agents").exists())
         self.assertFalse((shared / "retired").exists())
         self.assertFalse(os.path.lexists(claude / "retired"))
         self.assertEqual((claude / "renamed/SKILL.md").read_text(), "repo skill\n")
@@ -323,6 +345,7 @@ class DotfilesTest(unittest.TestCase):
             (claude / "synced/cloud-skill/SKILL.md").read_text(), "cloud skill\n"
         )
         self.assertIn("ok: [localhost]", prune_result(self.run_command(argv).stdout))
+        self.assertFalse((claude / "synced").is_symlink())
 
     def test_skill_prune_keeps_directory_still_reachable_under_a_repo_name(self):
         source = self.source / "agents/.agents/skills"

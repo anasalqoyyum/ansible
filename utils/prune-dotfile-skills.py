@@ -106,6 +106,28 @@ def claude_link_to_skill(home, staged, name):
     return None
 
 
+def restore_claude_synced(home, staged, dry_run):
+    link = claude_link_to_skill(home, staged, "synced")
+    if link is None:
+        return
+    source = staged / "synced"
+    if source.is_symlink() or (source.exists() and not source.is_dir()):
+        raise ValueError(f"Expected a real directory at {source}")
+    if not source.exists():
+        if not dry_run:
+            link.unlink()
+        print(f"{'Would unlink' if dry_run else 'Unlinked'} broken Claude link: {link}")
+        return
+    if not dry_run:
+        link.unlink()
+        try:
+            source.rename(link)
+        except OSError:
+            link.symlink_to(home / ".agents/skills/synced")
+            raise
+    print(f"{'Would move' if dry_run else 'Moved'} Claude cloud skills to {link}")
+
+
 def prune(source, home, windows, dry_run):
     source_entries = {entry.name: entry for entry in source.iterdir()}
     source_digests = {name: fingerprint(entry) for name, entry in source_entries.items()}
@@ -116,7 +138,9 @@ def prune(source, home, windows, dry_run):
     retired = []
     for target in targets:
         directory = directory_under(home, target)
-        reserved = {"synced"} if target == CLAUDE_SKILLS else set()
+        if target == STAGED_SKILLS:
+            restore_claude_synced(home, directory, dry_run)
+        reserved = {"synced"} if target in (CLAUDE_SKILLS, STAGED_SKILLS) else set()
         current[str(target)] = {
             name: digest
             for name, digest in source_digests.items()

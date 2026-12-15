@@ -19,6 +19,7 @@ copy-local:
 	if [ -d "$(DOTFILES_DEST)agents/.agents/skills" ]; then \
 		mkdir -p "$(DOTFILES_SRC)agents/.agents/skills" && \
 		rsync -a --delete \
+			--exclude=/synced/ \
 			--exclude-from="$(DOTFILES_EXCLUDES)" \
 			"$(DOTFILES_DEST)agents/.agents/skills/" "$(DOTFILES_SRC)agents/.agents/skills/"; \
 	fi
