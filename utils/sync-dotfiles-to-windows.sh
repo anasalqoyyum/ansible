@@ -3,6 +3,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 skill_source="$repo_root/dotfiles/agents/.agents/skills"
+synced_pattern='[Ss][Yy][Nn][Cc][Ee][Dd]'
 
 windows_user="${WINDOWS_USER:-}"
 if [[ -z "$windows_user" ]]; then
@@ -28,14 +29,36 @@ if [[ ! -d "$windows_home" || -L "$windows_home" ]]; then
   exit 1
 fi
 
-prune_skills() {
+sync_skills() {
+  local skill target
+  local -a managed=()
+  for skill in "$skill_source"/*; do
+    [[ -f "$skill/SKILL.md" && ! -L "$skill" ]] || continue
+    [[ "${skill##*/}" != $synced_pattern ]] || continue
+    managed+=("$skill")
+  done
+
+  # Without trailing slashes, --delete applies only inside the named skills.
+  if (( ${#managed[@]} )); then
+    for target in "$windows_home"/{.agents,.claude,.gemini/config}/skills; do
+      [[ -d "$target" ]] || continue
+      if [[ "$(cd "$target" && pwd -P)" != "$target" ]]; then
+        echo "Refusing to mirror skills through a symlink: $target" >&2
+        exit 1
+      fi
+      echo "Mirroring skills in $target"
+      rsync -aL --checksum --delete --itemize-changes --no-specials \
+        --filter=':- .gitignore' "$@" "${managed[@]}" "$target/"
+    done
+  fi
+
   python3 "$repo_root/utils/prune-dotfile-skills.py" \
     --source "$skill_source" --home "$windows_home" --windows "$@"
 }
 
 if [[ $# -ne 0 ]]; then
   if [[ $# -eq 1 && "$1" == "--preview-skill-prune" ]]; then
-    prune_skills --dry-run
+    sync_skills --dry-run
     exit
   fi
   echo "Usage: $0 [--preview-skill-prune]" >&2
@@ -66,6 +89,7 @@ sync_dir() {
   local name="$1"
   local source="$2"
   local target="$3"
+  shift 3
 
   if [[ ! -d "$source" ]]; then
     echo "Missing source for $name: $source" >&2
@@ -76,7 +100,7 @@ sync_dir() {
 
   mkdir -p "$target"
   echo "Syncing $name: $source -> $target"
-  rsync -aL --no-specials --filter=':- .gitignore' "$source/" "$target/"
+  rsync -aL --no-specials --filter=':- .gitignore' "$@" "$source/" "$target/"
 }
 
 sync_file() {
@@ -96,14 +120,14 @@ sync_file() {
   install -m 0644 "$source" "$target"
 }
 
-sync_dir "agents" "$repo_root/dotfiles/agents/.agents" "$windows_home/.agents"
+sync_dir "agents" "$repo_root/dotfiles/agents/.agents" "$windows_home/.agents" "--exclude=/skills/$synced_pattern"
 sync_file "codex agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$windows_home/.codex/AGENTS.md"
 sync_file "claude agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$windows_home/.claude/CLAUDE.md"
-sync_dir "claude skills" "$skill_source" "$windows_home/.claude/skills"
+sync_dir "claude skills" "$skill_source" "$windows_home/.claude/skills" "--exclude=/$synced_pattern"
 sync_file "claude settings" "$repo_root/dotfiles/claude/.claude/settings.json" "$windows_home/.claude/settings.json"
 sync_file "antigravity agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$windows_home/.gemini/GEMINI.md"
 sync_file "antigravity settings" "$repo_root/dotfiles/antigravity/.gemini/antigravity-cli/settings.json" "$windows_home/.gemini/antigravity-cli/settings.json"
-sync_dir "antigravity skills" "$skill_source" "$windows_home/.gemini/config/skills"
+sync_dir "antigravity skills" "$skill_source" "$windows_home/.gemini/config/skills" "--exclude=/$synced_pattern"
 sync_file "antigravity mcp" "$repo_root/dotfiles/antigravity/.gemini/config/mcp_config.json" "$windows_home/.gemini/config/mcp_config.json"
 sync_dir "mise" "$repo_root/dotfiles/mise/.config/mise" "$windows_home/.config/mise"
 sync_dir "nvim" "$repo_root/dotfiles/nvim/.config/nvim" "$windows_home/AppData/Local/nvim"
@@ -117,5 +141,5 @@ sync_file "komorebi" "$repo_root/dotfiles/komorebi/.config/komorebi/komorebi.jso
 sync_file "komorebi applications" "$repo_root/dotfiles/komorebi/.config/komorebi/applications.win.json" "$windows_home/.config/komorebi/applications.json"
 sync_file "komorebi bar" "$repo_root/dotfiles/komorebi/.config/komorebi/komorebi.bar.win.json" "$windows_home/.config/komorebi/komorebi.bar.json"
 
-prune_skills
+sync_skills
 echo "Done."

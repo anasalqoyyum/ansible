@@ -173,11 +173,15 @@ symlinked code still resolve. Rsync protects those dependencies from deletion.
 Windows uses file copies rather than Stow. It keeps destination-only files
 outside managed skill directories, so clean up other removed repo files manually.
 
-On Linux and macOS, sync mirrors each repo skill with a top-level `SKILL.md`
-into `~/.dotfiles/agents/.agents/skills/`. It overwrites local edits and deletes
-extra files inside those skills, subject to the rsync exclusions. Run
-`make copy-local` before syncing if you want to keep local skill updates.
-Local-only skills stay in place.
+Sync mirrors each repo skill with a top-level `SKILL.md`. It overwrites local
+edits and deletes extra files inside those skills, subject to the rsync
+exclusions. Local-only skills stay in place.
+
+Linux and macOS mirror skills into `~/.dotfiles/agents/.agents/skills/`.
+Run `make copy-local` before syncing to keep local skill updates. Windows
+mirrors separate copies into `.agents/skills`, `.claude/skills`, and
+`.gemini/config/skills` under the Windows home. Save any edits to those
+copies separately before syncing. Windows skips `synced/` in all three.
 
 Claude links to shared skills individually on Linux and macOS. Claude keeps
 its cloud skills in `~/.claude/skills/synced/`. If that path still links to
@@ -190,7 +194,6 @@ Later syncs remove a recorded skill directory only if the repo no longer has it
 and the installed directory still matches what sync recorded. Local-only skills,
 locally changed retired skills, and Claude's `synced/` stay in place. The first
 sync cannot identify retired skills that were already absent from the repo.
-Windows keeps extra files inside skills that still exist in the repo.
 Preview removals with Ansible `--check --tags dotfiles -v` on Linux or macOS, or
 `./utils/sync-dotfiles-to-windows.sh --preview-skill-prune` on Windows from WSL.
 

@@ -661,7 +661,7 @@ class DotfilesTest(unittest.TestCase):
         utils = repo / "utils"
         utils.mkdir()
         shutil.copy(REPO / "utils/prune-dotfile-skills.py", utils)
-        windows_homes = self.home / "windows-homes"
+        windows_homes = self.home.resolve() / "windows-homes"
         windows_home = windows_homes / "fixture"
         windows_home.mkdir(parents=True)
         script = utils / "sync-dotfiles-to-windows.sh"
@@ -689,6 +689,9 @@ class DotfilesTest(unittest.TestCase):
         source = self.source / "agents/.agents/skills"
         self.write(source / "retired/SKILL.md", "repo skill\n")
         self.write(source / "still-here/SKILL.md", "repo skill\n")
+        stale = Path("still-here/reference/old.md")
+        self.write(source / stale, "old reference\n")
+        self.write(source / "synced/SKILL.md", "must stay out\n")
         targets = [
             windows_home / path
             for path in (".agents/skills", ".claude/skills", ".gemini/config/skills")
@@ -700,11 +703,17 @@ class DotfilesTest(unittest.TestCase):
 
         argv = ["bash", script]
         self.run_command(argv)
+        for target in targets:
+            self.assertTrue((target / stale).is_file())
+            self.assertFalse((target / "synced/SKILL.md").exists())
+        (source / stale).unlink()
+        (source / stale).parent.rmdir()
         self.write(targets[1] / "retired/local-notes.md", "local addition\n")
         shutil.rmtree(source / "retired")
         before = self.snapshot()
         preview = self.run_command(argv + ["--preview-skill-prune"]).stdout
         self.assertEqual(preview.count("Would remove retired skill"), 2)
+        self.assertEqual(preview.count(str(stale)), 3)
         self.assertEqual(self.snapshot(), before)
 
         missing_source = source.with_name("unavailable")
@@ -720,7 +729,12 @@ class DotfilesTest(unittest.TestCase):
         self.assertFalse((targets[2] / "retired").exists())
         self.assertEqual((targets[1] / "retired/local-notes.md").read_text(), "local addition\n")
         self.assertEqual(cloud.read_text(), "cloud skill\n")
+        state = json.loads((windows_home / ".local/state/ansible/dotfile-skills.json").read_text())
         for target in targets:
+            self.assertFalse((target / stale).parent.exists())
+            recorded = state[str(target.relative_to(windows_home))]
+            self.assertIn("still-here", recorded)
+            self.assertNotIn("synced", recorded)
             self.assertEqual((target / "local/SKILL.md").read_text(), "local skill\n")
             self.assertEqual((target / "still-here/SKILL.md").read_text(), "repo skill\n")
         self.assertNotIn("Recorded skill ownership", self.run_command(argv).stdout)

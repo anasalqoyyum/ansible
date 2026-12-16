@@ -140,18 +140,17 @@ def prune(source, home, windows, dry_run):
         directory = directory_under(home, target)
         if target == STAGED_SKILLS:
             restore_claude_synced(home, directory, dry_run)
-        reserved = {"synced"} if target in (CLAUDE_SKILLS, STAGED_SKILLS) else set()
         current[str(target)] = {
             name: digest
             for name, digest in source_digests.items()
-            if name.casefold() not in reserved
+            if name.casefold() != "synced"
             and digest is not None
             and fingerprint(directory / name) == digest
         }
         old = previous[str(target)]
         live_paths = [directory / name for name in source_entries]
         for name in sorted(old.keys() - source_entries.keys()):
-            if name.casefold() in reserved:
+            if name.casefold() == "synced":
                 continue
             path = directory / name
             remove = fingerprint(path) == old[name]
