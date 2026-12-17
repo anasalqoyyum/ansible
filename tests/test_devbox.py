@@ -95,6 +95,127 @@ class DevboxTest(unittest.TestCase):
         self.assertEqual(settings.stat().st_mode & 0o777, 0o600)
         self.assert_no_changes(self.play(tasks))
 
+    def test_openbot_requires_its_explicit_tag(self):
+        profile = yaml.safe_load((REPO / "local-devbox.yml").read_text())[0]
+        imports = [
+            task for task in profile["tasks"]
+            if task.get("ansible.builtin.import_tasks") == "tasks/devbox-openbot.yml"
+        ]
+        self.assertEqual(len(imports), 1)
+        imports[0]["ansible.builtin.import_tasks"] = str(
+            REPO / "tasks/devbox-openbot.yml"
+        )
+        playbook = self.root / "openbot-tags.yml"
+        playbook.write_text(yaml.safe_dump([{
+            "name": "Test OpenBot tag selection",
+            "hosts": "localhost",
+            "gather_facts": False,
+            "tasks": imports,
+        }]))
+        for tags in [None, "all", "devbox", "install", "devbox-recovery", "openbot"]:
+            with self.subTest(tags=tags):
+                argv = ["ansible-playbook", str(playbook), "--list-tasks"]
+                if tags:
+                    argv += ["--tags", tags]
+                result = subprocess.run(
+                    argv, env=self.env, capture_output=True, text=True, check=True
+                )
+                self.assertEqual(
+                    "Run the OpenBot installer with its dedicated service user" in result.stdout,
+                    tags == "openbot",
+                )
+
+    def test_openbot_install_checks_checksum_and_preserves_existing_server(self):
+        provision = self.tasks("devbox-openbot.yml")[0]
+        self.assertTrue(provision.pop("become"))
+        cache = self.root / "cache"
+        drop_in = self.root / "openbot.service.d"
+        cli = self.root / "openbot"
+        unit = self.root / "openbot.service"
+        mode = self.root / "mode"
+        user = self.root / "service-user"
+        runs = self.root / "install-runs"
+        fixture = self.root / "installer.sh"
+        fixture.write_text(
+            '#!/bin/bash\n'
+            'set -eu\n'
+            '[ "$*" = "--user openbot" ]\n'
+            '[ -z "$OPENBOT_CLAIM" ]\n'
+            f'echo installed >> "{runs}"\n'
+            f'printf "self\\n" > "{mode}"\n'
+            f'printf "openbot\\n" > "{user}"\n'
+            f'touch "{unit}"\n'
+            f'printf "#!/bin/sh\\nexit 0\\n" > "{cli}"\n'
+            f'chmod 755 "{cli}"\n'
+        )
+        provision["vars"] = {
+            "devbox_openbot_installer": str(cache / "install-server.sh"),
+            "devbox_openbot_drop_in": str(drop_in),
+        }
+        tasks = provision["block"]
+        by_name = {task["name"]: task for task in tasks}
+        account = by_name["Look up the OpenBot account"]["ansible.builtin.command"]
+        account["argv"] = [
+            "/bin/sh", "-c",
+            f'test -f "{user}" || exit 2; '
+            'echo "openbot:x:999:999::/var/lib/openbot:/bin/bash"',
+        ]
+        groups = by_name["Validate an existing OpenBot service account"]["block"][0]
+        groups["ansible.builtin.command"]["argv"] = ["printf", "%s", "openbot"]
+        by_name["Check for the installed OpenBot command"]["ansible.builtin.stat"]["path"] = str(cli)
+        by_name["Check for the installed OpenBot service"]["ansible.builtin.stat"]["path"] = str(unit)
+        identity = by_name["Require a compatible existing OpenBot installation"]["block"][0]
+        identity["ansible.builtin.command"]["argv"] = ["cat", str(mode), str(user)]
+        install = by_name["Install the OpenBot self-hosted server"]["block"]
+        download = install[1]["ansible.builtin.get_url"]
+        download["url"] = fixture.as_uri()
+        digest = f"sha256:{hashlib.sha256(fixture.read_bytes()).hexdigest()}"
+        download["checksum"] = digest
+        for task in [*tasks, *install]:
+            for module in ("ansible.builtin.file", "ansible.builtin.copy", "ansible.builtin.get_url"):
+                if module in task:
+                    self.assertEqual(task[module].pop("owner"), "root")
+                    self.assertEqual(task[module].pop("group"), "root")
+        service = by_name["Enable and start the OpenBot system service"]
+        self.assertEqual(service.pop("ansible.builtin.systemd_service")["name"], "openbot.service")
+        service["ansible.builtin.command"] = {"argv": ["/bin/true"]}
+        service["changed_when"] = False
+        status = by_name["Wait for OpenBot to answer on its control socket"]
+        status["ansible.builtin.command"]["argv"] = [str(cli), "status"]
+        variables = {"ansible_facts": {"user_id": "devbox-test"}}
+
+        self.play([provision], variables, check=True)
+        self.assertFalse(cache.exists())
+        self.assertFalse(drop_in.exists())
+        self.assertFalse(runs.exists())
+
+        download["checksum"] = "sha256:" + "0" * 64
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.play([provision], variables)
+        self.assertFalse(runs.exists())
+
+        download["checksum"] = digest
+        self.play([provision], variables)
+        self.assertEqual(runs.read_text(), "installed\n")
+        self.assertEqual((drop_in / "10-devbox-memory.conf").read_text(), "[Service]\nMemoryMax=8G\n")
+        self.assertEqual((cache / "install-server.sh").stat().st_mode & 0o777, 0o600)
+
+        fixture.unlink()
+        self.assert_no_changes(self.play([provision], variables))
+        self.assert_no_changes(self.play([provision], variables, check=True))
+        self.assertEqual(runs.read_text(), "installed\n")
+
+        groups["ansible.builtin.command"]["argv"] = ["printf", "%s", "openbot docker"]
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            self.play([provision], variables)
+        self.assertIn("not the dedicated service account", error.exception.stdout)
+        groups["ansible.builtin.command"]["argv"] = ["printf", "%s", "openbot"]
+        mode.write_text("hosted\n")
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            self.play([provision], variables)
+        self.assertIn("Only a self-hosted OpenBot installation", error.exception.stdout)
+        self.assertEqual(runs.read_text(), "installed\n")
+
     def test_rtl8852be_workaround_refreshes_stale_boot_images(self):
         tasks = self.tasks("devbox-rtw89.yml")
         detect, configure = tasks
