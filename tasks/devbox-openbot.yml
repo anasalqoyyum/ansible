@@ -1,0 +1,134 @@
+- name: Configure the OpenBot server
+  become: true
+  vars:
+    devbox_openbot_installer: /var/cache/ansible-openbot/install-server.sh
+    devbox_openbot_drop_in: /etc/systemd/system/openbot.service.d
+  block:
+    - name: Require a development user distinct from OpenBot
+      ansible.builtin.assert:
+        that: ansible_facts['user_id'] != 'openbot'
+        fail_msg: "OpenBot must not run as the development user."
+
+    - name: Look up the OpenBot account
+      ansible.builtin.command:
+        argv: [getent, passwd, openbot]
+      register: devbox_openbot_account
+      changed_when: false
+      check_mode: false
+      failed_when: devbox_openbot_account.rc not in [0, 2]
+
+    - name: Validate an existing OpenBot service account
+      when: devbox_openbot_account.rc == 0
+      block:
+        - name: Read OpenBot group membership
+          ansible.builtin.command:
+            argv: [id, -Gn, openbot]
+          register: devbox_openbot_groups
+          changed_when: false
+          check_mode: false
+
+        - name: Require an unprivileged dedicated OpenBot account
+          ansible.builtin.assert:
+            that:
+              - devbox_openbot_account.stdout.split(':')[2] | int > 0
+              - devbox_openbot_account.stdout.split(':')[2] | int < 1000
+              - devbox_openbot_account.stdout.split(':')[5] == '/var/lib/openbot'
+              - devbox_openbot_groups.stdout.split() == ['openbot']
+            fail_msg: "The existing openbot user is not the dedicated service account. Inspect it before continuing."
+
+    - name: Check for the installed OpenBot command
+      ansible.builtin.stat:
+        path: /usr/local/bin/openbot
+        follow: true
+      register: devbox_openbot_cli
+
+    - name: Check for the installed OpenBot service
+      ansible.builtin.stat:
+        path: /etc/systemd/system/openbot.service
+      register: devbox_openbot_unit
+
+    - name: Require a compatible existing OpenBot installation
+      when: devbox_openbot_cli.stat.exists or devbox_openbot_unit.stat.exists
+      block:
+        - name: Read the existing OpenBot installation identity
+          ansible.builtin.command:
+            argv: [cat, /opt/OpenBot/hosted/mode, /opt/OpenBot/hosted/service-user]
+          register: devbox_openbot_identity
+          changed_when: false
+          check_mode: false
+
+        - name: Refuse to adopt an unrelated OpenBot installation
+          ansible.builtin.assert:
+            that: devbox_openbot_identity.stdout_lines == ['self', 'openbot']
+            fail_msg: "Only a self-hosted OpenBot installation using the dedicated openbot account is supported."
+
+    - name: Create the OpenBot service drop-in directory
+      ansible.builtin.file:
+        path: "{{ devbox_openbot_drop_in }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      register: devbox_openbot_drop_in_directory
+
+    - name: Reserve memory for T3 Code and development tools
+      ansible.builtin.copy:
+        dest: "{{ devbox_openbot_drop_in }}/10-devbox-memory.conf"
+        content: |
+          [Service]
+          MemoryMax=8G
+        owner: root
+        group: root
+        mode: "0644"
+      register: devbox_openbot_memory
+      when: not ansible_check_mode or not devbox_openbot_drop_in_directory.changed
+
+    - name: Install the OpenBot self-hosted server
+      when: not devbox_openbot_cli.stat.exists or not devbox_openbot_unit.stat.exists
+      block:
+        - name: Create a root-owned installer cache
+          ansible.builtin.file:
+            path: "{{ devbox_openbot_installer | dirname }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0700"
+
+        - name: Download the OpenBot server installer
+          ansible.builtin.get_url:
+            url: https://raw.githubusercontent.com/openbot-hub/openbot/e9c7c4d382e7ab337f155ef6c400358701b0aba7/scripts/install-server.sh
+            checksum: sha256:10dfe5a850924cb39e7c6efcaa45dbcb8f378cac2001580cab7cee8ead1898cd
+            dest: "{{ devbox_openbot_installer }}"
+            owner: root
+            group: root
+            mode: "0600"
+          when: not ansible_check_mode
+
+        - name: Run the OpenBot installer with its dedicated service user
+          ansible.builtin.command:
+            argv: [/bin/bash, "{{ devbox_openbot_installer }}", --user, openbot]
+          environment:
+            OPENBOT_CLAIM: ""
+          changed_when: true
+          when: not ansible_check_mode
+
+    - name: Enable and start the OpenBot system service
+      ansible.builtin.systemd_service:
+        name: openbot.service
+        enabled: true
+        daemon_reload: "{{ devbox_openbot_memory.changed }}"
+        state: >-
+          {{ 'restarted' if devbox_openbot_cli.stat.exists and devbox_openbot_unit.stat.exists
+             and devbox_openbot_memory.changed else 'started' }}
+      when: not ansible_check_mode or devbox_openbot_unit.stat.exists
+
+    - name: Wait for OpenBot to answer on its control socket
+      ansible.builtin.command:
+        argv: [/usr/local/bin/openbot, status]
+      register: devbox_openbot_status
+      changed_when: false
+      until: devbox_openbot_status.rc == 0
+      retries: 15
+      delay: 4
+      no_log: true
+      when: not ansible_check_mode

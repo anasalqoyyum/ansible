@@ -64,6 +64,7 @@ Do not forward SSH, VNC, BrowserSkill, or application ports on your router.
 | Sync managed dotfiles without replacing local auth, sessions, or caches | Authenticate Tailscale, GitHub, Codex, and other AI tools |
 | Install CLIProxyAPI core and keep it running with a lingering systemd user service | Authenticate upstream providers and set the client API key |
 | Start the standalone T3 Code Nightly server at boot | Pair T3 clients and authenticate any providers that need a login |
+| Install the optional OpenBot agent server only with `--tags openbot` | Sign in to OpenBot, connect providers, and optionally authorize its T3 Code MCP connection |
 | Install or update Chrome stable, the latest Helium AppImage, Ghostty's latest community Ubuntu package, Obsidian, OBS Studio, Spotify, and the T3 Code Nightly desktop app; install Zed | Sign in to the desktop apps as needed |
 | Install OpenVPN and WireGuard clients with graphical connection controls | Import your VPN profiles and test connections to your VPN servers |
 | Install Hyprland with Waybar, fuzzel, Hokum notifications, a wallpaper, and an idle lock screen, and start it at boot | Opt into text-console boot on a dedicated headless devbox |
@@ -275,6 +276,116 @@ oauth:
 Do not disable the Antigravity account instead: T3 Code skips disabled
 accounts. To confirm the exclusion, check that `/v1/models` lists no Gemini or
 Claude models.
+
+## Optional OpenBot agent server
+
+[OpenBot](https://openbot.run/) runs generic agents, browser automation and
+scheduled workflows independently of T3 Code. Install it after the normal devbox
+bootstrap:
+
+```bash
+ansible-playbook local-devbox.yml --tags openbot --ask-become-pass
+```
+
+Ansible downloads a revision of the
+[official server installer](https://github.com/openbot-hub/openbot/blob/main/docs/self-hosted-server.md)
+with a pinned SHA-256 digest into a root-owned cache. The installer verifies the
+latest release's AppImage against its SHA-512 manifest. It installs
+`openbot.service` and its update units, creates a dedicated `openbot` system user,
+and sets up its own virtual displays and keyring. OpenBot does not need the
+physical desktop or the optional `devbox-desktop` services. Ansible caps the
+service's memory at 8 GiB so coding agents and builds have memory available.
+Use `sudo systemctl edit openbot.service` to override this limit if needed.
+
+The native installer changes the host's AppArmor profile for bubblewrap on
+Ubuntu 26.04. This affects all users, not only OpenBot. Review the upstream
+installer and its [AppArmor change](https://github.com/openbot-hub/openbot/blob/main/docs/self-hosted-server.md#how-it-works)
+before running the tag. The service account is a Unix permission boundary, not
+a container. Do not grant it sudo or Docker access, and keep your development
+home, SSH credentials, repositories and browser profile inaccessible to it.
+Even with a separate account, agents can reach local network services. OpenBot
+uses its own application data and provider sign-ins.
+
+### Sign in and connect your phone
+
+```bash
+sudo openbot status
+sudo openbot login --name Devbox
+sudo openbot mobile-connect
+```
+
+Sign in using the OpenBot email code. In the phone app, sign in with the same
+account or scan the Mobile Connect QR code. The phone uses OpenBot's account and
+signaling services; no additional inbound ports or Tailscale proxy are required.
+This is self-hosted execution, not a self-hosted OpenBot account service.
+Do not save the sign-in code or QR code in Git.
+
+### Use the existing CLIProxyAPI service
+
+OpenBot can authenticate its own providers, or reuse the model API on this
+devbox. In the OpenBot server's Settings → Providers, open the Environment
+section for Codex and set:
+
+| Variable | Value |
+| --- | --- |
+| `OPENAI_BASE_URL` | `http://127.0.0.1:8317/v1` |
+| `OPENAI_API_KEY` | A CLIProxyAPI client key from `access.api-keys` |
+
+Store the key as a secret in OpenBot. Do not use the management password or copy
+the development user's provider authentication files. A separate client key
+lets you revoke OpenBot's access without changing T3 Code's key. Both applications
+consume the upstream account quotas. See OpenBot's
+[provider variables](https://github.com/openbot-hub/openbot/blob/main/docs/architecture/providers.md#provider-variables).
+
+### Delegate coding tasks to T3 Code
+
+Keep T3 Code as the owner of coding threads and worktrees. OpenBot can call its
+[outside-agent MCP tools](https://github.com/pingdotgg/t3code/blob/main/docs/user/outside-agents.md)
+without copying T3's database or running commands as the development user.
+
+1. Verify that the existing tailnet-only T3 HTTPS proxy is running with
+   `tailscale serve status`. Open T3's Settings → Sharing & access and copy its
+   MCP URL, or run `t3 mcp url` on the devbox. Use the tailnet HTTPS address
+   ending in `/mcp`; don't publish a new port.
+2. In OpenBot, select the devbox server and add a custom MCP server named
+   `t3-code` with that HTTPS URL. Sign in and approve the OAuth request in T3.
+   Start with read-only access; grant Supervised access if the agent should also
+   launch or message coding threads.
+3. Test listing T3 projects and threads. Grant the MCP server only to the
+   OpenBot agents that need it, then launch a small supervised coding task with
+   `t3_thread_launch` and use `t3_thread_read` or `t3_thread_wait` to follow it.
+   Confirm the thread appears in the ordinary T3 Code client.
+
+This connection is optional and requires interactive authorization. Do not
+grant Full access by default: T3 can run commands as the development user.
+Revoke the connection from T3's Sharing & access settings when it is no longer
+needed. Direct access to the development user's files is not needed.
+
+### Updates and recovery
+
+Reapplying the tag preserves existing OpenBot data and does not reinstall an
+already installed server. Use upstream's upgrade command after finishing
+active OpenBot work:
+
+```bash
+sudo openbot update
+sudo openbot status
+sudo openbot logs
+systemctl is-enabled openbot.service
+systemctl is-active openbot.service
+systemctl show openbot.service -p User -p MemoryMax
+```
+
+OpenBot also manages its update timer. Keep its service user's home and keyring
+data under `/var/lib/openbot`, `/srv/openbot-hosted` and `/srv/openbot-keyring`
+together in a consistent backup taken while OpenBot is stopped. Protect the
+backup as you would the provider credentials. OpenBot updates can migrate its
+database; do not roll back a binary against a migrated database.
+
+Before using it unattended, reboot and confirm OpenBot is online from the
+phone, T3 Code still opens existing threads, and the memory limit is applied.
+Test a provider request and the optional supervised MCP handoff. Ansible's
+regression tests do not establish real account sign-in or OAuth compatibility.
 
 ## Desktop applications
 

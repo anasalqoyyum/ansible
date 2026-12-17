@@ -154,6 +154,10 @@
       ansible.builtin.import_tasks: tasks/devbox-t3code-client.yml
       tags: [devbox, install, devbox-recovery, t3code-client]
 
+    - name: Run OpenBot as a personal agent server
+      ansible.builtin.import_tasks: tasks/devbox-openbot.yml
+      tags: [never, openbot]
+
     - name: Configure unattended power management
       ansible.builtin.import_tasks: tasks/devbox-power.yml
       tags: [devbox, devbox-recovery, power]
