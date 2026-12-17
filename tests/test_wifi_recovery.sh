@@ -34,7 +34,11 @@ nmcli() {
 }
 
 ping() {
-    [[ $* == "-n -q -I wlan0 -c 1 -W 2 10.0.0.1" && $check == H ]]
+    case "$*" in
+        "-n -q -I wlan0 -c 1 -W 2 10.0.0.1") [[ $check == H || $check == Q ]] ;;
+        "-n -q -I wlan0 -c 1 -W 2 -Q 0xb8 10.0.0.1") [[ $check == H ]] ;;
+        *) exit 1 ;;
+    esac
 }
 
 run_checks() {
@@ -42,7 +46,9 @@ run_checks() {
     source files/devbox/wifi-recovery wlan0
 }
 
-# F fails, H succeeds, D has no profile, E uses Ethernet, O has Wi-Fi off.
+# F fails, Q loses only EF traffic, H succeeds, D has no profile, E uses Ethernet, O has Wi-Fi off.
+output=$(run_checks QQHQQQH)
+[[ $output == *"recovered after 2 failed checks"*"connection up uuid home ifname wlan0"*"recovered after 3 failed checks"* && $output != *"link set"* ]]
 output=$(run_checks FFHFFEEEFFOOOFFH)
 [[ $output != *--wait* ]]
 output=$(run_checks FFFH)

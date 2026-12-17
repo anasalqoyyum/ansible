@@ -1192,7 +1192,11 @@ configuration on the next boot. [Wi-Fi workaround and verification](network-adap
 
 On devboxes with the RTL8852BE driver loaded, Ansible enables
 `devbox-wifi-recovery.service` at boot. Every 30 seconds it pings the IPv4
-gateway through the Realtek interface. The router must answer pings.
+gateway through the Realtek interface. It sends an ordinary ping first,
+then a ping marked for expedited forwarding with `-Q 0xb8`. Interactive SSH
+can time out when Wi-Fi drops only this traffic. Both pings must succeed
+for the check to pass. If your network always drops marked pings, disable
+recovery to avoid repeated reconnects.
 The service skips checks when Wi-Fi is off or another interface has the
 preferred IPv4 default route.
 

@@ -12,7 +12,13 @@ while sleep 30; do
     fi
 
     gateway=$(nmcli -g IP4.GATEWAY device show "$interface")
-    if [[ -n $gateway ]] && ping -n -q -I "$interface" -c 1 -W 2 "$gateway" >/dev/null; then
+    if [[ -z $gateway ]]; then
+        reason="gateway missing"
+    elif ! ping -n -q -I "$interface" -c 1 -W 2 "$gateway" >/dev/null; then
+        reason="gateway $gateway unreachable"
+    elif ! ping -n -q -I "$interface" -c 1 -W 2 -Q 0xb8 "$gateway" >/dev/null; then
+        reason="EF-marked ping to $gateway failed"
+    else
         if (( failures )); then
             echo "$interface recovered after $failures failed checks"
         fi
@@ -21,7 +27,7 @@ while sleep 30; do
     fi
 
     failures=$((failures + 1))
-    echo "$interface failed check $failures, gateway ${gateway:-missing}"
+    echo "$interface failed check $failures, $reason"
     case $failures in
         1|2) continue ;;
         3)
