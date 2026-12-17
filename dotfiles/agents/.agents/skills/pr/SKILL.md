@@ -92,7 +92,7 @@ Apply the title rules below in both template and fallback modes. For standalone 
 - Include this section when a before/after comparison helps reviewers assess the change, such as a subtle bug fix, UI change, performance improvement, migration, or complex behavior change
 - Choose based on review value; PR size alone does not require evidence
 - Use the smallest useful comparison: test or command output for behavior changes, and comparable measurements for performance changes
-- A change to rendered UI always carries screenshots of the changed UI, embedded in the body. Follow [PR screenshots](references/screenshots.md) to capture, host, and embed them. If capture or hosting is blocked, state which evidence is missing. Share local paths privately, outside the published body.
+- A change to rendered UI always carries screenshots of the changed UI, embedded in the body. Follow [PR screenshots](references/screenshots.md) to capture, host, and embed them, or to report them missing. Share local paths privately, outside the published body.
 - Ground evidence in material you inspected or captured. Label illustrative examples and state when a comparison was not run; illustrations do not establish that the change works
 - Keep it brief and avoid repeating the Summary or Test Plan
 - Omit the section when it adds no useful information

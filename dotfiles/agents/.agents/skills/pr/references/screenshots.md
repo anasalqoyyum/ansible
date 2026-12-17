@@ -8,6 +8,8 @@ Embed screenshots in PRs that change rendered UI. Uploaded images are visible to
 - Capture the smallest element that shows the change, at the viewport the change targets. Add a narrow width when the layout responds to it.
 - For a fix or restyle, capture before and after with the same state, size, and data.
 - Look at every image before publishing it. A capture of empty mock data or a loading state shows nothing; fix the setup and retake it.
+- When the real page needs credentials or would show customer data, capture against seeded or mocked data: a disposable local database, invented records, or the test fixtures.
+- If capture or hosting remains blocked, add a `Missing evidence:` line to the PR body naming each missing screenshot and why.
 
 ## Host and embed
 

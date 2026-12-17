@@ -13,9 +13,10 @@ All applicable conditions must hold:
 - Required approvals are satisfied and no current human review requests changes.
   Inspect complete review state, paginating where needed. On Bitbucket derive
   approval and changes-requested state from participants and merge requirements.
-- Required review bots have finished on the current head. Verify their findings
-  against code and address or dismiss each substantive item with evidence. Use
-  repository policy to decide which bots gate; no bot is universally advisory.
+- Wait for all in-flight review bots on the current head to finish. Confirm
+  that every required bot has run. Verify their findings against code and
+  address or dismiss each substantive item with evidence. Use repository policy
+  to decide which bots gate; no bot is universally advisory.
 - No actionable review item, unresolved review thread, or incomplete blocking
   task remains. Outdated does not mean resolved. Paginate thread listings and
   inspect the full discussion when a summary or final comment is insufficient.
@@ -25,6 +26,9 @@ All applicable conditions must hold:
 - Behavior proof and independent review still cover the current diff. Recheck
   changed behavior and meaningful conflict resolutions. If the base moved into
   affected behavior, reassess integration proof even when Git finds no conflict.
+
+A user waiver covers only the gate it names. Waiving approval leaves all other
+gates in force.
 
 Read the head again after collecting the gate. If it changed, discard the
 mixed-state verdict and inspect the new head. Reevaluate affected gates when
