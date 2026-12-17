@@ -322,19 +322,73 @@ Do not save the sign-in code or QR code in Git.
 
 ### Use the existing CLIProxyAPI service
 
-OpenBot can authenticate its own providers, or reuse the model API on this
-devbox. In the OpenBot server's Settings → Providers, open the Environment
-section for Codex and set:
+OpenBot can authenticate its own providers, or reuse the local CLIProxyAPI
+service on this devbox (`http://127.0.0.1:8317/v1`).
 
-| Variable | Value |
-| --- | --- |
-| `OPENAI_BASE_URL` | `http://127.0.0.1:8317/v1` |
-| `OPENAI_API_KEY` | A CLIProxyAPI client key from `access.api-keys` |
+The isolated `openbot` service user cannot access the development user's
+`~/.local/bin/codex`. Before connecting Codex, either download it in OpenBot
+under **Server settings → Providers → ChatGPT** (OpenBot manages and updates
+its copy under `/var/lib/openbot/.config/OpenBot/provider-runtimes/`), or copy
+a standalone Codex release directory (binaries and runtime files only, no
+credentials) into `/var/lib/openbot/.local/lib/codex`, symlink
+`/var/lib/openbot/.local/bin/codex`, and `chown -R openbot:openbot` it.
 
-Store the key as a secret in OpenBot. Do not use the management password or copy
-the development user's provider authentication files. A separate client key
-lets you revoke OpenBot's access without changing T3 Code's key. Both applications
-consume the upstream account quotas. See OpenBot's
+There are two ways to point OpenBot's Codex provider at CLIProxyAPI:
+
+1. **Full model list via `/var/lib/openbot/.codex/config.toml` (recommended
+   when using extra CLIProxyAPI models such as `kenari/*`).** Use
+   `dotfiles/codex/.codex/config.toml` as reference for the
+   `[model_providers.cliproxyapi]` block, enable `model_provider = "cliproxyapi"`,
+   keep `api_key_model_discovery = true`, and add
+   `model_catalog_url = "http://127.0.0.1:8317/v1/models"` so Codex queries
+   CLIProxyAPI's `/v1/models` endpoint instead of falling back to its built-in
+   15-model OpenAI catalog:
+
+   ```toml
+   model_provider = "cliproxyapi"
+
+   [features]
+   api_key_model_discovery = true
+
+   [model_providers.cliproxyapi]
+   name = "EasyCLIProxyAPI"
+   base_url = "http://127.0.0.1:8317/v1"
+   model_catalog_url = "http://127.0.0.1:8317/v1/models"
+   wire_api = "responses"
+   supports_websockets = true
+   capabilities.remote_compaction = "v2"
+   ```
+
+   Preserve any existing OpenBot sections in `/var/lib/openbot/.codex/config.toml`
+   (such as `[mcp_servers.computer_use]`), and leave `OPENAI_BASE_URL` unset in
+   OpenBot's **Providers → ChatGPT → Environment** page so OpenBot does not
+   override `model_provider` with `openbot_environment`. After editing, remove
+   `/var/lib/openbot/.codex/models_cache.json` and run `sudo openbot restart` to
+   refresh the model list.
+
+   If CLIProxyAPI has no `access.api-keys` configured (loopback/tailnet-only
+   setup), omit `env_key` and `OPENAI_API_KEY`; Codex reports
+   `requiresOpenaiAuth: false` and OpenBot marks Codex available without a
+   ChatGPT sign-in. If CLIProxyAPI requires a client key, add
+   `env_key = "OPENAI_API_KEY"` and set `OPENAI_API_KEY` as a secret in
+   OpenBot's **Providers → ChatGPT → Environment** page.
+
+2. **Quick redirect via OpenBot provider environment variables (built-in OpenAI
+   model list only).** In OpenBot's **Server settings → Providers → ChatGPT**,
+   open **Environment** and set:
+
+   | Variable | Value |
+   | --- | --- |
+   | `OPENAI_BASE_URL` | `http://127.0.0.1:8317/v1` |
+   | `OPENAI_API_KEY` | A CLIProxyAPI client key from `access.api-keys` (omit if CLIProxyAPI has no client keys) |
+
+   This routes Codex `POST /v1/responses` calls to CLIProxyAPI, but Codex keeps
+   its built-in 15-model OpenAI catalog and does not list extra proxy models.
+
+Store any client key as a secret in OpenBot. Do not use the management password
+or copy the development user's provider authentication files. A separate client
+key lets you revoke OpenBot's access without changing T3 Code's key. Both
+applications consume the upstream account quotas. See OpenBot's
 [provider variables](https://github.com/openbot-hub/openbot/blob/main/docs/architecture/providers.md#provider-variables).
 
 ### Delegate coding tasks to T3 Code
