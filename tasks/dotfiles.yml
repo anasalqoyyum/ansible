@@ -137,6 +137,19 @@
   check_mode: false
   tags: [install, dotfiles, stow]
 
+- name: Prune dangling Stow links
+  ansible.builtin.command:
+    argv: >-
+      {{ [ansible_playbook_python, playbook_dir ~ '/utils/prune-stow-links.py',
+          '--home', lookup('env', 'HOME')]
+         + (['--dry-run'] if ansible_check_mode else []) }}
+    stdin: "{{ (dotfiles_rsync_check if ansible_check_mode else dotfiles_rsync).stdout }}"
+  register: stow_link_prune
+  changed_when: stow_link_prune.stdout != ""
+  check_mode: false
+  when: not ansible_check_mode or (lookup('env', 'HOME') ~ '/.dotfiles') is directory
+  tags: [install, dotfiles, stow]
+
 - name: Make scripts executable
   file:
     path: "{{ lookup('env', 'HOME') }}/.dotfiles/{{ item }}"

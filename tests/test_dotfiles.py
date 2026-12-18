@@ -18,7 +18,7 @@ class DotfilesTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="dotfiles-test-")
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.home = self.root / "home"
         self.home.mkdir()
         self.source = self.root / "repo/dotfiles"
@@ -745,11 +745,13 @@ class DotfilesTest(unittest.TestCase):
         utils = self.source.parent / "utils"
         utils.mkdir()
         shutil.copy(REPO / "utils/preserve-local-dotfiles.py", utils)
+        shutil.copy(REPO / "utils/prune-stow-links.py", utils)
         names = {
             "Ensure .dotfiles directory exists",
             "Preserve local state behind legacy directory symlinks",
             "Sync dotfiles from repo (idempotent)",
             "Preview dotfiles sync changes in check mode",
+            "Prune dangling Stow links",
             "Make scripts executable",
             "Run stow to create symlinks",
         }
@@ -776,6 +778,48 @@ class DotfilesTest(unittest.TestCase):
         self.assertFalse((self.home / ".pi").is_symlink())
         self.run_command(argv)
         self.assert_runtime_state(paths)
+
+        retired = self.home / ".config/demo/config.ini"
+        self.assertTrue(retired.is_symlink())
+        shutil.rmtree(self.source / "demo")
+        self.env["STOW_FOLDERS"] = "pi"
+        before = self.snapshot()
+        preview = self.run_command(argv + ["--check", "-v"]).stdout
+        self.assertIn(f"Would unlink {retired}", preview)
+        self.assertEqual(self.snapshot(), before)
+        self.run_command(argv)
+        self.assertFalse(os.path.lexists(retired))
+        self.assert_runtime_state(paths)
+
+    def test_prune_only_dangling_links_with_stow_layout(self):
+        self.sync()
+        folder = self.home / ".config/old"
+        folder.mkdir()
+        retired = folder / "retired"
+        retired.symlink_to("../../.dotfiles/demo/.config/old/retired")
+        absolute = self.home / ".oldrc"
+        absolute.symlink_to(self.dotfiles / "old/.oldrc")
+        self.write(folder / "local", "local data")
+        (folder / "external").symlink_to(self.root / "missing")
+        (folder / "alias").symlink_to(self.dotfiles / "demo/.config/old/other")
+        (folder / "indirect").symlink_to(retired)
+        external = self.root / "external"
+        external.mkdir()
+        (folder / "nested").symlink_to(external)
+        outside = external / "outside"
+        outside.symlink_to(self.dotfiles / "demo/.config/old/nested/outside")
+        argv = [sys.executable, REPO / "utils/prune-stow-links.py", "--home", self.home]
+        before = self.snapshot()
+        preview = self.run_command(argv + ["--dry-run"], input="").stdout
+        self.assertIn(str(retired), preview)
+        self.assertIn(str(absolute), preview)
+        self.assertEqual(self.snapshot(), before)
+        self.run_command(argv, input="")
+        for path in (retired, absolute):
+            del before[str(path.relative_to(self.home))]
+        self.assertEqual(self.snapshot(), before)
+        self.assertTrue(outside.is_symlink())
+        self.assertEqual(self.run_command(argv, input="").stdout, "")
 
     def test_antigravity_settings_seeded_once_without_stow_conflict(self):
         self.env["STOW_FOLDERS"] = "pi,demo,agents,antigravity"

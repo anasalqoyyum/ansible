@@ -160,6 +160,12 @@ Linux and macOS use Stow with `--no-folding`. Directories such as `~/.pi/agent`
 remain real directories, and only managed files link into `~/.dotfiles`. New auth
 files, caches, and sessions stay in your home directory, outside the repo sync.
 
+After rsync, Linux and macOS check links in the home directory and under
+top-level paths supplied or retired by Stow packages. Sync unlinks a broken
+link only when its target matches `~/.dotfiles/<package>/<same home path>`.
+It leaves regular files, directories, and unrelated links alone. Preview the
+cleanup with Ansible `--check --tags dotfiles -v`.
+
 Before syncing, the playbook moves local-only entries and known runtime state out
 of any legacy Stow directory links. It preserves file permissions and refuses to
 overwrite unrelated local files. Check mode previews these moves without changing
