@@ -14,10 +14,10 @@ Remaining triggers:
 
 - On the first message of a multi-step task, restate the user's goal and the smallest change that meets it, then proceed.
 - When spawning any subagent or background worker, start its kickoff with `Read <path>/worker.md before anything else.`, using this skill folder's absolute path.
-- Nontrivial change, architecture decision, or “are we sure?” requires grounding through `how` or `codebase-design` before implementation.
+- Nontrivial change, architecture decision, or “are we sure?” requires grounding through `how` before implementation.
 - Before asking the user to choose a technical approach, decide whether a reversible prototype or direct observation can settle it. Use the Prototype playbook when it can. Ask only for product intent, preference, authorization, or an irreversible choice.
 - Any code starts by naming its principal data shape and owner. Stateful or branch-heavy work must encode the domain in types, a state machine, table, reducer, registry, boundary, or appropriate collection instead of scattered conditionals.
-- Work crossing a meaningful module boundary gets a design sketch before implementation. When the user invokes `architect`, follow that workflow. Otherwise write a concise sketch inline because `architect` is user-only. While Lazy is active, its delegation inherits the current session model.
+- Work crossing a meaningful module boundary gets a design sketch before implementation. When the user invokes `architect`, follow that workflow. Otherwise write a concise sketch inline because `architect` is user-only.
 - Parallel fan-out needs distinct lanes, a coverage matrix, isolated write ownership, and one lead synthesis. Design bakeoffs require at least two structurally different candidates.
 - Contested design gets adversarial pressure through `interrogate` or an independent review before shipping.
 - Nontrivial multi-step work includes a throughput checkpoint. State what can run independently, what is blocked, and what must stay serial.
@@ -81,7 +81,7 @@ No is acceptable. Decline scope, complexity, or an approach that does not earn i
 
 ## Subagents
 
-Use the current session model for every delegate. Omit model selection and model overrides, including when another routed skill recommends one. Use a general available agent role unless a platform requires a specific capability such as read-only exploration.
+Follow [shared delegation](references/delegation.md). Inherit the session model by default. Honor explicit model, harness, and effort requests, including per-candidate lineups. Use a general available agent role unless a platform requires a specific capability such as read-only exploration.
 
 Run delegates only for independent, bounded work. Default to background execution when the platform supports it. Give each delegate a completion condition, file ownership, and concise return shape. Keep shared writes serialized or isolated in separate worktrees. Review every result and own the final synthesis.
 
@@ -143,6 +143,10 @@ Opening a PR is a terminal transition only when the user authorized Git and remo
 
 Explicit companion workflows:
 
+- [Arena](../arena/SKILL.md) compares independent solutions to one task.
+- [Swarm](../swarm/SKILL.md) splits coverage across workers and consolidates evidence.
+- [In your own words](../in-your-own-words/SKILL.md) restates the user's goal.
+- [Automate me](../automate-me/SKILL.md) updates Lazy from recurring preferences across sessions.
 - `correct` turns recurring agent mistakes into verified architectural, static, runtime, or behavioral guards.
 - `no-prose` audits agent-facing markdown, replaces enforceable claims with code, types, lints, or tests, and prunes surviving prose via blinded ablation.
 - `interrogate` attacks a scoped change or design and reports only findings with executable proof.
@@ -153,4 +157,4 @@ Explicit companion workflows:
 - `create-verification-skill` builds a project-local real-app verification workflow and feature map.
 - `maintain-verification-skill` reconciles that workflow with current source and live behavior.
 
-If no bundled playbook fits, design the smallest rigorous workflow from the Principles. State a falsifiable outcome, quantify the scope, choose rigor proportional to risk, and test one hypothesis per verifiable unit. Use `show-me-your-work` for the decision trail. Do not add ceremony merely because the task is large.
+If no narrower playbook fits, use [Figure it out](playbooks/figure-it-out.md) to design and verify a task-specific workflow.

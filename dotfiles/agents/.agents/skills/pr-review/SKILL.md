@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Review a pull request on GitHub or Bitbucket as inline code comments plus a summary, each headed by severity. Use when asked to review a PR, given a PR URL or number to look at, or asked to post review comments.
+description: Review a pull request on GitHub or Bitbucket as inline code comments plus a summary, each headed by severity. Use only when the user asks for a PR review, code findings on a PR, or review comments. A PR link or number alone, a recap, a status check, or a walkthrough does not request a review.
 ---
 
 # PR review

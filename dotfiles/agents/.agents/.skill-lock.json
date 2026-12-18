@@ -30,26 +30,6 @@
       "sourceUrl": "https://github.com/avivsinai/bitbucket-cli.git",
       "updatedAt": "2026-12-15T00:55:07.604Z"
     },
-    "bro": {
-      "installedAt": "2026-08-15T03:17:30.105Z",
-      "pluginName": "bro",
-      "skillFolderHash": "19def6229f89686253063fb9d795a6d45a246046",
-      "skillPath": "skills/bro/SKILL.md",
-      "source": "backnotprop/bro",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/backnotprop/bro.git",
-      "updatedAt": "2026-08-15T03:17:30.105Z"
-    },
-    "codebase-design": {
-      "commit": "f72828b1963140a33111a18bb3c4c64ebac305bc",
-      "installedAt": "2026-08-04T07:02:01.931Z",
-      "skillFolderHash": "4cbe1c131e1ea54109cb1e4e5f3c505810db6606",
-      "skillPath": "skills/engineering/codebase-design/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "updatedAt": "2026-12-05T18:11:35.334Z"
-    },
     "confluence": {
       "commit": "de5946ae61cb252a8fb3de6b7f03f39f2e16fb23",
       "installedAt": "2026-10-12T04:11:46.701Z",
@@ -68,25 +48,6 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/mattpocock/skills.git",
       "updatedAt": "2026-10-09T06:04:53.216Z"
-    },
-    "handoff": {
-      "commit": "f72828b1963140a33111a18bb3c4c64ebac305bc",
-      "installedAt": "2026-08-04T07:02:01.941Z",
-      "skillFolderHash": "44fecd2acde867438e5373f50921487af6313a83",
-      "skillPath": "skills/productivity/handoff/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "updatedAt": "2026-12-05T18:11:35.371Z"
-    },
-    "herdr": {
-      "installedAt": "2026-07-30T03:30:44.750Z",
-      "skillFolderHash": "2be0d86d481d1bb29c62e11ef37b78d27d01b478",
-      "skillPath": "skills/herdr/SKILL.md",
-      "source": "herdrdev/herdr",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/herdrdev/herdr.git",
-      "updatedAt": "2026-10-25T14:19:24.341Z"
     },
     "herdr-core": {
       "installedAt": "2026-10-29T17:57:02.933Z",
@@ -136,15 +97,6 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/cloudflare/security-audit-skill.git",
       "updatedAt": "2026-12-15T16:01:12.566Z"
-    },
-    "show-me": {
-      "installedAt": "2026-08-15T03:20:43.955Z",
-      "skillFolderHash": "362200ac2fb3c17b765049444e88de73767e6d08",
-      "skillPath": "plugins/show-me/skills/show-me/SKILL.md",
-      "source": "humanlayer/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/humanlayer/skills.git",
-      "updatedAt": "2026-10-01T15:30:37.788Z"
     },
     "writing-for-agents": {
       "installedAt": "2026-08-08T15:17:48.516Z",

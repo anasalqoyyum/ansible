@@ -23,9 +23,9 @@ and disposition across rounds. A stopped or failed reviewer is not approval.
 Choose the reviewer using the user's model choice and applicable agent model
 rules. The name `sol-loop` does not override that policy. If the user explicitly
 requests Sol, use the available Sol model rather than silently substituting.
-Choose a route that actually supports the required model and effort using
-[reviewer routes](references/reviewer-routes.md). Codex, Claude Code, and Pi can
-all run this workflow; the parent and reviewer need not use the same client.
+Use [shared delegation](../lazy/references/delegation.md) to resolve the
+model, effort and harness. Follow [reviewer routes](references/reviewer-routes.md)
+for review-specific isolation and follow-up rounds.
 Report a blocker when no authorized route supports the required configuration.
 
 Give every new reviewer a complete brief. Follow the selected route's wait,

@@ -1,10 +1,22 @@
 ---
 name: teach
-description: Explain a body of work plainly by running how and why and weaving them into one clear explanation built up diagram by diagram. Use explicitly for /teach.
-disable-model-invocation: true
+description: 'Use for "teach me" or "show me" when the user wants a visual explanation of the current topic, code, or a proposed change. For a request to show a specific file, log, or raw diff, display it directly.'
 ---
 
 # Teach
+
+## Show me
+
+For "show me" on its own, illustrate the topic under discussion. Lead with the smallest useful visual and a short explanation. Use the existing context when it answers the question. Check the source when the picture depends on implementation details.
+
+- Use pseudocode for logic, a call tree for execution order, and a component or file tree for ownership.
+- Use Mermaid for interactions and data flow. Label connections with what actually moves.
+- Show a change as a diff against the familiar shape. Show the whole block when the user needs to copy it or the surrounding order matters.
+- Use a focused HTML page for a dense layout or state comparison. Match the product's labels and styling. For an interactive call graph, follow [show-callgraph](../show-callgraph/SKILL.md).
+
+Stop once the visual answers the question. For a deeper lesson, continue below.
+
+## Teach me
 
 Explain what a thing is, how it works, and why it is built that way in one plain account at the user's pace. The goal is understanding, not changing code.
 

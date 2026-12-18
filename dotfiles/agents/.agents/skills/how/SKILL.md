@@ -1,6 +1,6 @@
 ---
 name: how
-description: "Use for \"how does X work\", code walkthroughs before changing something, and placement / ownership / layering questions (\"where should this live\", \"which package owns this\", \"is this the right layer\"). Explains subsystem architecture, runtime flow, onboarding mental models. Can critique architecture. Use why for motivation."
+description: "Use for \"how does X work\", code walkthroughs before changing something, and module interface design, testability, placement / ownership / layering questions (\"where should this live\", \"which package owns this\", \"is this the right layer\"). Explains subsystem architecture, runtime flow, onboarding mental models. Can critique architecture. Use why for motivation."
 ---
 
 # How
@@ -18,5 +18,7 @@ For a narrow question, explore directly in one pass. For a broad subsystem, spaw
 Present the explanation cleanly. Light edits for conversation context are fine; do not rewrite it from scratch.
 
 ## Critique
+
+For module design or testability, apply [the deep module checks](../architect/SKILL.md#design-a-deep-module) to the interface and its callers.
 
 When the user asks for architectural issues or improvements, explain first, then critique boundaries and ownership, data shape and state, and changeability and risk. Separate findings into Act on, Consider, Noted, and Dismissed, and present the explanation before the critique.

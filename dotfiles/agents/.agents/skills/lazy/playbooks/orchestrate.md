@@ -9,7 +9,7 @@ You own the program, not every line of code. Use only for a standing multi-unit 
 - Independent verifiers inspect exact heads or artifacts and return evidence, not confidence statements.
 - Add sub-coordinators only when one coordinator cannot drain and synthesize the active tracks.
 
-Every delegate inherits the current session model. Omit model overrides.
+Resolve worker assignments through [shared delegation](../references/delegation.md).
 
 ## Loop
 

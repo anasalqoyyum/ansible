@@ -3,7 +3,7 @@
 You own the user experience and the data shape.
 
 1. State the user-visible behavior, acceptance boundary, and principal data structure or state model.
-2. Ground the existing path with `how`. Use `codebase-design` or `architect` when ownership and seams are not obvious.
+2. Ground the existing path with `how`. Use [architect](../../architect/SKILL.md) when ownership and seams are not obvious.
 3. Compare alternative shapes when the interaction or architecture has no precedent. Choose from observed tradeoffs.
 4. Write the throughput checkpoint. Name independent lanes, blocking foundations, and shared-write ownership.
 5. Subtract obsolete structure first. Integrate the requirement into the existing model as if it had always existed.

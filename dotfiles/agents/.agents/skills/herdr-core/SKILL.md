@@ -1,15 +1,12 @@
 ---
 name: herdr-core
-description: "Use herdr-core (its CLI is hc) whenever you want sub-agents, to talk to or coordinate other agents, run background tasks or servers, run long-running commands, read or control terminals, or work on another machine; also to show or arrange things in the Herdr window or build Herdr mods and layouts. Prefer it over your own sub-agent tool, shell '&', nohup or tmux."
+description: Use when the user explicitly requests herdr-core or its hc CLI, or when a workflow selects hc for an external CLI agent such as a sol-loop reviewer outside T3 Code.
 ---
 
-This skill is for herdr-core, whose command is `hc`. It is not `herdr`,
-the older terminal multiplexer: that has its own `herdr` command and skill.
-Use `hc` here, never `herdr`.
+Use `hc` for herdr-core. For the older Herdr terminal multiplexer, use its own CLI help.
 
-If `$HC_TERMINAL_ID` is set, you're running inside herdr-core: use hc.
-If not, ask the user once this session whether to use hc for this work.
+Inside T3 Code, follow the host's delegation rules. Keep T3 reviews on its orchestrator.
 
-Before using hc, run `hc --skill` and follow it.
-For the Herdr window (spaces, tabs, layouts, mods, what's shown),
-run `herdr-app --skill`.
+Outside a core terminal, if `HC_TERMINAL_ID` is unset and the user has not already authorized core for this work, ask once per session before using it.
+
+Read `hc --skill` before using core. For the Herdr window, spaces, tabs, layouts, or mods, also read `herdr-app --skill`.
