@@ -68,7 +68,7 @@
       - visual-studio-code
       - google-chrome
       - postman
-      - qbittorrent
+      # - qbittorrent
       - bitwarden
       - iina
       - bruno
