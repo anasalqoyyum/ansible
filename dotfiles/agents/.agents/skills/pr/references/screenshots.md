@@ -11,6 +11,24 @@ Embed screenshots in PRs that change rendered UI. Uploaded images are visible to
 - When the real page needs credentials or would show customer data, capture against seeded or mocked data: a disposable local database, invented records, or the test fixtures.
 - If capture or hosting remains blocked, add a `Missing evidence:` line to the PR body naming each missing screenshot and why.
 
+## Layout
+
+- Embed a single screenshot directly under its caption with `![<alt>](<path-or-url>)`.
+- Put multiple screenshots in a Markdown pipe table when the forge renders images inside table cells cleanly. GitHub and Bitbucket both support standard `![<alt>](<path-or-url>)` syntax inside pipe tables.
+- Use native Markdown image syntax inside table cells, because Bitbucket Cloud strips raw HTML.
+- Keep each table row on one line, leave a blank line before and after the table, and escape any `|` character inside alt text or URLs.
+- For multiple sections or states, use a two-column table:
+
+```markdown
+| Section | Attachment |
+| --- | --- |
+| Login | ![Login screen](<path-or-url>) |
+| Register | ![Register screen](<path-or-url>) |
+```
+
+- For before and after UI comparisons on GitHub, place them side by side in `| Section | Before | After |`. On Bitbucket, use the two-column `| Section | Attachment |` table with rows such as `Before` and `After`, or `Settings before` and `Settings after`, so only one column holds images.
+- When a forge, template, or target renderer does not render images inside tables cleanly, fall back to stacking labeled `![<alt>](<path-or-url>)` embeds line by line.
+
 ## Host and embed
 
 Uploading screenshots for a PR you are authorized to create or edit is part of that publication.
@@ -32,7 +50,7 @@ gh pr edit "$pr_number" --repo "$repo" \
   --body-file pr.md --attach "$shots/settings-before.png" --attach "$shots/settings-after.png"
 ```
 
-For creation, push the intended branch first, keep the intended base and head, and add `--draft` if requested. GitHub CLI replaces each matching reference with the uploaded URL and keeps its alt text. It appends any attached file the body does not reference. Read the published body back with `gh pr view "$pr_number" --repo "$repo" --json body --jq .body` and confirm each image has a hosted URL in the intended position, with no local paths or duplicate embeds.
+For creation, push the intended branch first, keep the intended base and head, and add `--draft` if requested. GitHub CLI replaces each matching reference in place, including inside Markdown table cells, and keeps its alt text. It appends any attached file the body does not reference. Read the published body back with `gh pr view "$pr_number" --repo "$repo" --json body --jq .body` and confirm each image has a hosted URL in the intended position, with no local paths or duplicate embeds.
 
 If the PR is created through a tool that cannot attach files, publish the body without the local image references, then add the screenshots with `gh pr edit "$pr_number" --repo "$repo" --attach <file>`, which keeps the existing body and appends them.
 

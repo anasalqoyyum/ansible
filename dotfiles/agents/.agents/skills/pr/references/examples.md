@@ -103,19 +103,38 @@ When both runs were observed, include the test identity and the result:
   **After:** The same test passed. The preview contained `updated`.
 ```
 
-### UI comparison
+### UI screenshots
 
-Embed hosted screenshots showing the same action and viewport. See [PR screenshots](screenshots.md) for hosting:
+Embed hosted screenshots showing the changed views. Follow [PR screenshots](screenshots.md) for layout, hosting, and the stacked fallback.
+
+Multiple sections or states:
 
 ```markdown
-- **Before:** the preview still shows the previous text after saving, at a
-  390 px viewport width.
+| Section | Attachment |
+| --- | --- |
+| Login | ![Login form](https://bitbucket.org/acme/web/downloads/auth-login-1440px.png) |
+| Register | ![Register form](https://bitbucket.org/acme/web/downloads/auth-register-1440px.png) |
+```
 
-  ![Preview after saving, before the fix](https://bitbucket.org/acme/web/downloads/fix-stale-preview-before-390px.png)
+Before and after comparison on GitHub:
 
-  **After:** the preview shows the saved text at the same width.
+```markdown
+Preview after saving at a 390 px viewport width. Before the fix, it shows the previous text. After the fix, it shows the saved text.
 
-  ![Preview after saving, after the fix](https://bitbucket.org/acme/web/downloads/fix-stale-preview-after-390px.png)
+| Section | Before | After |
+| --- | --- | --- |
+| Preview, 390 px | ![Preview after saving, before the fix](https://github.com/user-attachments/assets/before-preview-390px) | ![Preview after saving, after the fix](https://github.com/user-attachments/assets/after-preview-390px) |
+```
+
+On Bitbucket, put before and after rows in the two-column `Section` and `Attachment` table so only one column holds images:
+
+```markdown
+Preview after saving at a 390 px viewport width.
+
+| Section | Attachment |
+| --- | --- |
+| Before | ![Preview after saving, before the fix](https://bitbucket.org/acme/web/downloads/fix-stale-preview-before-390px.png) |
+| After | ![Preview after saving, after the fix](https://bitbucket.org/acme/web/downloads/fix-stale-preview-after-390px.png) |
 ```
 
 ### Performance comparison
