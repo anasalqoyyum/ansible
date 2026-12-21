@@ -1,5 +1,5 @@
 {
-  "LazyVim": { "branch": "main", "commit": "855de2264b7522ee0946c75127acc2ddca674e1b" },
+  "LazyVim": { "branch": "main", "commit": "e2208579f588bc8070114e7d283e91217a6b8524" },
   "SchemaStore.nvim": { "branch": "main", "commit": "1d0f91de33e3c508cd872129332704a4201d262c" },
   "bafa.nvim": { "branch": "main", "commit": "3fda4d2fd6d18cb531bcc8a7d2c7a9345693f52c" },
   "blink-copilot": { "branch": "main", "commit": "7ad8209b2f880a2840c94cdcd80ab4dc511d4f39" },

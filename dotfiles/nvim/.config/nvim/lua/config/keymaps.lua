@@ -221,6 +221,10 @@ vim.keymap.set("n", "<leader>ct", function()
   vim.lsp.codelens.enable(not vim.lsp.codelens.is_enabled())
 end, { desc = "[T]oggle CodeLens" })
 
+vim.keymap.set("n", "<leader>mc", "<C-l>", {
+  desc = "[C]lear Native Multicursors",
+})
+
 --[[ Git diff (vscode-diff)
 vim.keymap.set('n', '<leader>dd', '<cmd>:CodeDiff<cr>', { desc = 'Git [d]iff' })
 vim.keymap.set('n', '<leader>do', function()
