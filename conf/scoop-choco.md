@@ -1,3 +1,7 @@
+# Scoop and Chocolatey Installed Packages
+
+## Scoop and Chocolatey
+
 ❯ scoop list
 Installed apps:
 
@@ -33,6 +37,7 @@ zoxide            0.10.0     main      2026-08-03 10:55:39
 
 scoop install yazi
 scoop install ffmpeg 7zip jq poppler fd ripgrep fzf zoxide resvg imagemagick
+winget install -e --id ZedIndustries.Zed
 
 ❯ choco list -localonly
 bitwarden-cli 2026.2.0
@@ -51,8 +56,6 @@ llvm 21.1.7
 lxrunoffline 3.5.0
 microsoft-openjdk11 11.0.18
 openssl 3.3.1
-starship 1.21.1
-starship.install 1.21.1
 vcredist140 14.40.33810
 vcredist2015 14.0.24215.20170201
 wezterm 20240203.110809.0
@@ -60,15 +63,17 @@ wezterm.install 20240203.110809.0
 wiztree 4.14.0
 21 packages installed.
 
-winget install -e --id ZedIndustries.Zed
+## Manually installed packages on Windows:
 
-Manual:
-herdr
-codex
-claude
-pi
-opencode
-tencent/browserskill
+- zed
+- herdr
+- codex
+- claude
+- pi
+- opencode
+- tencent/browserskill
+
+## Work PC
 
 '7zip.7zip','aristocratos.btop4win','sharkdp.fd','Gyan.FFmpeg','junegunn.fzf','GitHub.cli','ImageMagick.ImageMagick','jqlang.jq','JesseDuffield.lazygit','jdx.mise','Neovim.Neovim','oschwartz10612.Poppler','linebender.resvg','
 BurntSushi.ripgrep.MSVC','Starship.Starship','sxyazi.yazi','ajeetdsouza.zoxide' | ForEach-Object { winget install --id $_ --exact --source winget --accept-source-agreements --accept-package-agreements }
