@@ -1,6 +1,6 @@
 # Reload configuration
 # alt - o               : skhd --restart-service
-# alt + shift - o       : yabai --restart-service
+alt + shift - o         : yabai --restart-service
 
 alt - q                 : yabai -m window --close
 alt - m                 : yabai -m window --minimize
