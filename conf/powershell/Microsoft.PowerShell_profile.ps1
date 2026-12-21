@@ -16,6 +16,9 @@ function vim { nvim @args }
 function lg { lazygit @args }
 function gl { git pull @args }
 function hr { herdr --session main @args }
+function cx { codex --dangerously-bypass-approvals-and-sandbox @args }
+function cc { claude --permission-mode auto }
+function ag { agy --dangerously-skip-permissions }
 
 #f45873b3-b655-43a6-b217-97c00aa0db58 PowerToys CommandNotFound module
 # Import-Module -Name Microsoft.WinGet.CommandNotFound

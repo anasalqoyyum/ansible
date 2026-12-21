@@ -120,11 +120,25 @@ sync_file() {
   install -m 0644 "$source" "$target"
 }
 
+# The apps rewrite these files at runtime, so only seed a missing copy.
+seed_file() {
+  local name="$1"
+  local target="$3"
+
+  if [[ -e "$target" ]]; then
+    echo "Skipping $name: $target already exists"
+    return
+  fi
+
+  sync_file "$@"
+}
+
 sync_dir "agents" "$repo_root/dotfiles/agents/.agents" "$windows_home/.agents" "--exclude=/skills/$synced_pattern"
 sync_file "codex agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$windows_home/.codex/AGENTS.md"
+seed_file "codex config" "$repo_root/dotfiles/codex/.codex/config.toml" "$windows_home/.codex/config.toml"
 sync_file "claude agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$windows_home/.claude/CLAUDE.md"
 sync_dir "claude skills" "$skill_source" "$windows_home/.claude/skills" "--exclude=/$synced_pattern"
-sync_file "claude settings" "$repo_root/dotfiles/claude/.claude/settings.json" "$windows_home/.claude/settings.json"
+seed_file "claude settings""$repo_root/dotfiles/claude/.claude/settings.json" "$windows_home/.claude/settings.json"
 sync_file "antigravity agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$windows_home/.gemini/GEMINI.md"
 sync_file "antigravity settings" "$repo_root/dotfiles/antigravity/.gemini/antigravity-cli/settings.json" "$windows_home/.gemini/antigravity-cli/settings.json"
 sync_dir "antigravity skills" "$skill_source" "$windows_home/.gemini/config/skills" "--exclude=/$synced_pattern"
