@@ -27,6 +27,24 @@
       IdleAction=ignore
   # Apply at the next boot without interrupting active login sessions.
 
+- name: Set virtual memory swappiness to 10
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-swappiness.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      vm.swappiness=10
+  register: devbox_swappiness_config
+
+- name: Apply virtual memory swappiness to the running kernel
+  become: true
+  ansible.builtin.command:
+    argv: [sysctl, -w, vm.swappiness=10]
+  changed_when: true
+  when: devbox_swappiness_config.changed
+
 - name: Set the default boot target for the next boot
   become: true
   ansible.builtin.file:

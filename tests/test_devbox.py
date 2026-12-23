@@ -263,6 +263,40 @@ class DevboxTest(unittest.TestCase):
         self.play(tasks)
         self.assertGreaterEqual(boot_image.stat().st_mtime, driver_config.stat().st_mtime)
 
+    def test_power_management_persists_and_applies_swappiness(self):
+        tasks = self.tasks("devbox-power.yml")
+        persist, apply = [
+            task
+            for task in tasks
+            if task["name"]
+            in {
+                "Set virtual memory swappiness to 10",
+                "Apply virtual memory swappiness to the running kernel",
+            }
+        ]
+        config = self.root / "99-swappiness.conf"
+        for task in [persist, apply]:
+            task.pop("become")
+        copy = persist["ansible.builtin.copy"]
+        self.assertEqual(copy.pop("owner"), "root")
+        self.assertEqual(copy.pop("group"), "root")
+        copy["dest"] = str(config)
+        apply["ansible.builtin.command"]["argv"] = ["/bin/true"]
+
+        self.play([persist, apply], check=True)
+        self.assertFalse(config.exists())
+        output = self.play([persist, apply])
+        self.assertRegex(output, r"changed=2\s+unreachable=0\s+failed=0")
+        self.assertEqual(config.read_text(), "vm.swappiness=10\n")
+        self.assertEqual(config.stat().st_mode & 0o777, 0o644)
+        self.assert_no_changes(self.play([persist, apply]))
+        self.assert_no_changes(self.play([persist, apply], check=True))
+
+        config.write_text("vm.swappiness=60\n")
+        output = self.play([persist, apply])
+        self.assertRegex(output, r"changed=2\s+unreachable=0\s+failed=0")
+        self.assertEqual(config.read_text(), "vm.swappiness=10\n")
+
     def test_passwordless_sudo_requires_its_explicit_tag_in_the_devbox_profile(self):
         names = [t["name"] for t in self.tasks("devbox-passwordless-sudo.yml")]
         profile = yaml.safe_load((REPO / "local-devbox.yml").read_text())[0]

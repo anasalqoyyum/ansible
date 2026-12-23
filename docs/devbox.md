@@ -72,7 +72,7 @@ Do not forward SSH, VNC, BrowserSkill, or application ports on your router.
 | Install, enable, and start native OpenSSH and Tailscale | Restore outbound SSH files using Ansible Vault if wanted |
 | Authorize the existing `.ssh/id_ed25519.pub` without removing other authorized keys | Install and connect the BrowserSkill Chrome extension |
 | Configure Chrome's agent profile, a virtual display, and XFCE only with `--tags devbox-desktop` | Configure BIOS power recovery and test the actual machine |
-| Mask suspend/hibernate targets without changing CPU idle states | Revoke the devbox's credentials if the machine is lost or stolen |
+| Mask suspend/hibernate targets and set `vm.swappiness` to 10 without changing CPU idle states | Revoke the devbox's credentials if the machine is lost or stolen |
 
 The BrowserSkill skill comes from
 `dotfiles/agents/.agents/skills/browser-skill/`. Codex reads the shared agent skills;
@@ -1339,7 +1339,9 @@ firmware; do not flash another model's BIOS to obtain this setting. See
 [GEEKOM's A5 power-on guide](https://help.geekompc.com/hc/en-us/articles/11004517115919-Enable-Power-On-Auto-Start-Function-on-A5-5800H).
 
 Ansible selects `graphical.target` for the next boot by default, masks suspend
-and hibernate, and sets logind's idle action to ignore. The
+and hibernate, sets logind's idle action to ignore, and writes
+`/etc/sysctl.d/99-swappiness.conf` with `vm.swappiness=10`. It applies the
+swappiness setting to the running kernel when the file changes. The
 `devbox_boot_graphical=false` option selects `multi-user.target`.
 Changing the boot target takes effect on the next boot. For Wi-Fi, use a system-wide
 NetworkManager profile that connects automatically and stores its password
