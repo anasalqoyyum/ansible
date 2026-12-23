@@ -671,6 +671,7 @@ class DotfilesTest(unittest.TestCase):
         self.env["WINDOWS_USER"] = "fixture"
         for path in (
             "agents/.agents/AGENTS.md",
+            "codex/.codex/config.toml",
             "claude/.claude/settings.json",
             "antigravity/.gemini/antigravity-cli/settings.json",
             "antigravity/.gemini/config/mcp_config.json",
