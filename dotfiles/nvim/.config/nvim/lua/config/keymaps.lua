@@ -4,6 +4,7 @@
 
 local lsp_restart = require("custom.lsp-restart")
 local yank = require("custom.yank")
+local ns = vim.api.nvim_create_namespace("nvim.multicursor")
 
 local DIFFVIEW_FILETYPES = {
   "DiffviewFiles",
@@ -221,9 +222,9 @@ vim.keymap.set("n", "<leader>ct", function()
   vim.lsp.codelens.enable(not vim.lsp.codelens.is_enabled())
 end, { desc = "[T]oggle CodeLens" })
 
-vim.keymap.set("n", "<leader>mc", "<C-l>", {
-  desc = "[C]lear Native Multicursors",
-})
+vim.keymap.set("n", "<leader>mc", function()
+  vim.api.nvim_buf_clear_namespace(0, ns, 0, -1)
+end, { desc = "Clear multicursors" })
 
 --[[ Git diff (vscode-diff)
 vim.keymap.set('n', '<leader>dd', '<cmd>:CodeDiff<cr>', { desc = 'Git [d]iff' })

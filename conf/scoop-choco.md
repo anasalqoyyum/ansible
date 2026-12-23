@@ -65,6 +65,10 @@ wiztree 4.14.0
 
 ## Manually installed packages on Windows:
 
+- helium
+- zen
+- rustup
+- tailscale
 - zed
 - herdr
 - codex

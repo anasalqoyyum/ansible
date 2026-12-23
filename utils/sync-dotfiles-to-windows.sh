@@ -19,7 +19,10 @@ if [[ -z "$windows_user" ]]; then
 fi
 
 case "$windows_user" in
-  .|..|*/*|*\\*) echo "Invalid Windows user: $windows_user" >&2; exit 1 ;;
+. | .. | */* | *\\*)
+  echo "Invalid Windows user: $windows_user" >&2
+  exit 1
+  ;;
 esac
 
 windows_home="/mnt/c/Users/$windows_user"
@@ -39,7 +42,7 @@ sync_skills() {
   done
 
   # Without trailing slashes, --delete applies only inside the named skills.
-  if (( ${#managed[@]} )); then
+  if ((${#managed[@]})); then
     for target in "$windows_home"/{.agents,.claude,.gemini/config}/skills; do
       [[ -d "$target" ]] || continue
       if [[ "$(cd "$target" && pwd -P)" != "$target" ]]; then

@@ -57,6 +57,8 @@ playwright = { version = "latest", postinstall = "playwright install chromium-he
 "npm:typescript-svelte-plugin" = { version = "latest" }
 dust = "latest"
 "aqua:blacknon/hwatch" = "latest"
+glab = "latest"
+cargo-binstall = { version = "latest", os = ["windows"] }
 
 [settings]
 python.uv_venv_auto = true
