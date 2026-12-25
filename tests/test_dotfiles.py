@@ -661,6 +661,8 @@ class DotfilesTest(unittest.TestCase):
         utils = repo / "utils"
         utils.mkdir()
         shutil.copy(REPO / "utils/prune-dotfile-skills.py", utils)
+        shutil.copy(REPO / "utils/merge-t3-settings.py", utils)
+        self.write(repo / "conf/t3code/settings.json", '{"branchNamingMode": "semantic"}')
         windows_homes = self.home.resolve() / "windows-homes"
         windows_home = windows_homes / "fixture"
         windows_home.mkdir(parents=True)
@@ -675,6 +677,7 @@ class DotfilesTest(unittest.TestCase):
             "claude/.claude/settings.json",
             "antigravity/.gemini/antigravity-cli/settings.json",
             "antigravity/.gemini/config/mcp_config.json",
+            "t3code/.t3/userdata/keybindings.json",
             "mise/.config/mise/config.toml",
             "nvim/.config/nvim/init.lua",
             "herdr/.config/herdr/config.toml",
@@ -701,9 +704,18 @@ class DotfilesTest(unittest.TestCase):
             self.write(target / "local/SKILL.md", "local skill\n")
         cloud = targets[1] / "synced/cloud-skill/SKILL.md"
         self.write(cloud, "cloud skill\n")
+        t3_userdata = windows_home / ".t3/userdata"
+        self.write(t3_userdata / "settings.json", '{"environmentIcon": "tower"}')
 
         argv = ["bash", script]
         self.run_command(argv)
+        self.assertEqual(
+            json.loads((t3_userdata / "settings.json").read_text()),
+            {"environmentIcon": "tower", "branchNamingMode": "semantic"},
+        )
+        self.assertEqual(
+            (t3_userdata / "keybindings.json").read_text(), "config fixture\n"
+        )
         for target in targets:
             self.assertTrue((target / stale).is_file())
             self.assertFalse((target / "synced/SKILL.md").exists())
@@ -922,6 +934,103 @@ class DotfilesTest(unittest.TestCase):
         self.assertEqual(target.read_text(), local_content)
         self.assertTrue(skills_link.is_symlink())
         self.assertEqual(os.readlink(skills_link), str(self.home / ".agents/skills"))
+
+    def test_t3code_keybindings_link_and_settings_merge_keep_machine_values(self):
+        self.env["STOW_FOLDERS"] = "t3code"
+        repo = self.source.parent
+        (repo / "utils").mkdir()
+        shutil.copy(REPO / "utils/merge-t3-settings.py", repo / "utils")
+        self.write(self.source / "t3code/.t3/userdata/keybindings.json", "[]\n")
+        shared = {
+            "usageHistoryRetentionDays": 365,
+            "storageCleanup": {"worktreeAfterDays": 8},
+            "disabledAgentMcpServers": ["shared-server"],
+            "favorites": [{"provider": "codex", "model": "shared"}],
+        }
+        self.write(repo / "conf/t3code/settings.json", json.dumps(shared))
+        self.rsync()
+
+        userdata = self.home / ".t3/userdata"
+        keybindings = userdata / "keybindings.json"
+        settings = userdata / "settings.json"
+        backups = self.home / ".local/state/ansible"
+        local = {
+            "environmentIcon": "tower",
+            "sourceControlHosts": {"example": {"apiToken": "••••••"}},
+            "usageHistoryRetentionDays": 92,
+            "storageCleanup": {"logsAfterDays": 200},
+            "disabledAgentMcpServers": ["local-server"],
+            "favorites": [{"provider": "codex", "model": "local"}],
+        }
+        self.write(keybindings, "local bindings\n")
+        self.write(settings, json.dumps(local, ensure_ascii=False))
+        settings.chmod(0o640)
+        userdata.chmod(0o700)
+
+        names = {
+            "Make scripts executable",
+            "Ensure the T3 Code userdata directory exists",
+            "Check for unmanaged T3 Code keybindings",
+            "Back up unmanaged T3 Code keybindings before linking",
+            "Run stow to create symlinks",
+            "Merge shared T3 Code settings",
+        }
+        tasks = [task for task in TASKS if task["name"] in names]
+        self.assertEqual({task["name"] for task in tasks}, names)
+        playbook = repo / "test-t3code.yml"
+        playbook.write_text(
+            yaml.safe_dump(
+                [
+                    {
+                        "hosts": "localhost",
+                        "connection": "local",
+                        "gather_facts": False,
+                        "tasks": tasks,
+                    }
+                ],
+                sort_keys=False,
+            )
+        )
+        argv = ["ansible-playbook", "-i", "localhost,", playbook]
+
+        before = self.snapshot()
+        preview = self.run_command(argv + ["--check", "-v"]).stdout
+        self.assertIn("Would update", preview)
+        self.assertEqual(self.snapshot(), before)
+
+        self.run_command(argv)
+        self.assertTrue(keybindings.is_symlink())
+        self.assertEqual(keybindings.read_text(), "[]\n")
+        self.assertEqual(
+            [path.read_text() for path in backups.glob("t3code-keybindings-*.json")],
+            ["local bindings\n"],
+        )
+        self.assertEqual(
+            json.loads(settings.read_text()),
+            {
+                **local,
+                "usageHistoryRetentionDays": 365,
+                "storageCleanup": {"logsAfterDays": 200, "worktreeAfterDays": 8},
+                "disabledAgentMcpServers": ["local-server", "shared-server"],
+                "favorites": local["favorites"] + shared["favorites"],
+            },
+        )
+        self.assertEqual(stat.S_IMODE(settings.stat().st_mode), 0o640)
+
+        merged = settings.read_bytes()
+        self.run_command(argv)
+        self.assertEqual(len(list(backups.iterdir())), 1)
+        self.assertEqual(settings.read_bytes(), merged)
+
+        settings.write_text("{broken")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_command(argv)
+        self.assertEqual(settings.read_text(), "{broken")
+
+        settings.unlink()
+        self.run_command(argv)
+        self.assertEqual(json.loads(settings.read_text()), shared)
+        self.assertEqual(stat.S_IMODE(settings.stat().st_mode), 0o600)
 
 
 if __name__ == "__main__":
