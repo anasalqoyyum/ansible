@@ -162,6 +162,39 @@
     - dotfiles
     - stow
 
+# T3 Code creates keybindings.json as a regular file, which Stow refuses to replace.
+- name: Ensure the T3 Code userdata directory exists
+  ansible.builtin.file:
+    path: "{{ lookup('env', 'HOME') }}/.t3/userdata"
+    state: directory
+    mode: "0700"
+  tags: [install, dotfiles, stow]
+
+- name: Check for unmanaged T3 Code keybindings
+  ansible.builtin.stat:
+    path: "{{ lookup('env', 'HOME') }}/.t3/userdata/keybindings.json"
+  register: t3code_keybindings
+  tags: [install, dotfiles, stow]
+
+- name: Back up unmanaged T3 Code keybindings before linking
+  when: t3code_keybindings.stat.isreg | default(false)
+  tags: [install, dotfiles, stow]
+  block:
+    - name: Create the T3 Code keybindings backup directory
+      ansible.builtin.file:
+        path: "{{ lookup('env', 'HOME') }}/.local/state/ansible"
+        state: directory
+        mode: "0700"
+
+    - name: Move T3 Code keybindings to their backup
+      ansible.builtin.command:
+        argv:
+          - mv
+          - "{{ lookup('env', 'HOME') }}/.t3/userdata/keybindings.json"
+          - "{{ lookup('env', 'HOME') }}/.local/state/ansible/t3code-keybindings-{{ t3code_keybindings.stat.checksum[:12] }}.json"
+      when: not ansible_check_mode
+      changed_when: true
+
 - name: Run stow to create symlinks
   command: ./stow
   args:
@@ -172,6 +205,23 @@
     - install
     - dotfiles
     - stow
+
+# T3 Code keeps machine-specific and private values in settings.json, so merge
+# only the shared keys instead of stowing the file.
+- name: Merge shared T3 Code settings
+  ansible.builtin.command:
+    argv: >-
+      {{ [
+        ansible_playbook_python,
+        playbook_dir ~ '/utils/merge-t3-settings.py',
+        '--shared', playbook_dir ~ '/conf/t3code/settings.json',
+        '--target', lookup('env', 'HOME') ~ '/.t3/userdata/settings.json'
+      ] + (['--dry-run'] if ansible_check_mode else []) }}
+  register: t3code_settings_merge
+  changed_when: t3code_settings_merge.stdout != ""
+  check_mode: false
+  delegate_to: localhost
+  tags: [install, dotfiles, stow]
 
 # Antigravity CLI atomically replaces settings.json on write and stores local
 # state (e.g. trustedWorkspaces) in it, so seed it once instead of stowing it.

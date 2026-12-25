@@ -203,6 +203,14 @@ sync cannot identify retired skills that were already absent from the repo.
 Preview removals with Ansible `--check --tags dotfiles -v` on Linux or macOS, or
 `./utils/sync-dotfiles-to-windows.sh --preview-skill-prune` on Windows from WSL.
 
+T3 Code's `keybindings.json` is a shared dotfile. The first sync on Linux or
+macOS moves an existing copy to `~/.local/state/ansible/` before linking it.
+`settings.json` also holds private and machine-specific values, so sync merges
+only the keys in `conf/t3code/settings.json`. The repo wins for those keys, so
+change them there rather than in the T3 UI. Entries in `favorites` and
+`disabledAgentMcpServers` are added to the machine's own. Removing one from the
+repo does not remove it from machines that already have it.
+
 `dotfiles/.sync-exclude` lists runtime paths excluded from both forward sync and
 `copy-local`, including Pi credentials, sessions, and caches. This also prevents
 old ignored runtime files in the repo directory from being copied back into your

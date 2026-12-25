@@ -146,6 +146,11 @@ sync_file "antigravity agents" "$repo_root/dotfiles/agents/.agents/AGENTS.md" "$
 sync_file "antigravity settings" "$repo_root/dotfiles/antigravity/.gemini/antigravity-cli/settings.json" "$windows_home/.gemini/antigravity-cli/settings.json"
 sync_dir "antigravity skills" "$skill_source" "$windows_home/.gemini/config/skills" "--exclude=/$synced_pattern"
 sync_file "antigravity mcp" "$repo_root/dotfiles/antigravity/.gemini/config/mcp_config.json" "$windows_home/.gemini/config/mcp_config.json"
+sync_file "t3code keybindings" "$repo_root/dotfiles/t3code/.t3/userdata/keybindings.json" "$windows_home/.t3/userdata/keybindings.json"
+echo "Merging t3code settings: $windows_home/.t3/userdata/settings.json"
+python3 "$repo_root/utils/merge-t3-settings.py" \
+  --shared "$repo_root/conf/t3code/settings.json" \
+  --target "$windows_home/.t3/userdata/settings.json"
 sync_dir "mise" "$repo_root/dotfiles/mise/.config/mise" "$windows_home/.config/mise"
 sync_dir "nvim" "$repo_root/dotfiles/nvim/.config/nvim" "$windows_home/AppData/Local/nvim"
 sync_dir "herdr" "$repo_root/dotfiles/herdr/.config/herdr" "$windows_home/.config/herdr"
