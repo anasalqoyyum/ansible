@@ -10,7 +10,7 @@ Managed files in `dotfiles/vicinae/`:
 
 | Repo path | Role | macOS and Linux | Windows |
 | --- | --- | --- | --- |
-| `dotfiles/vicinae/.config/vicinae/shared.json` | Shared preferences, fallbacks, aliases (`cl`, `gpt`), non-secret Bitwarden settings, and disabled commands for `github` and `spotify-player` | Stowed to `~/.config/vicinae/shared.json` | Copied to `%LOCALAPPDATA%\vicinae\config\shared.json` |
+| `dotfiles/vicinae/.config/vicinae/shared.json` | Shared preferences, default favorites, fallbacks, aliases (`cl`, `gpt`), non-secret Bitwarden settings, and disabled commands for `github` and `spotify-player` | Stowed to `~/.config/vicinae/shared.json` | Copied to `%LOCALAPPDATA%\vicinae\config\shared.json` |
 | `dotfiles/vicinae/.config/vicinae/settings.macos.json` | macOS seed (`cmd+space` trigger and `audio-device` disabled commands) | Seeded once (`force: false`) to `~/.config/vicinae/settings.json` on Darwin | Unused |
 | `dotfiles/vicinae/.config/vicinae/settings.linux.json` | Linux seed (Hyprland owns `Alt+Space`, disables `@tiagem/store.vicinae.coffee:status`) | Seeded once (`force: false`) to `~/.config/vicinae/settings.json` on Linux | Unused |
 | `dotfiles/vicinae/.config/vicinae/settings.win.json` | Windows settings backup (`super` trigger, `audio-device` disabled commands, `kill-wsl` alias) | Ignored by Stow | Copied to `%LOCALAPPDATA%\vicinae\config\settings.json` |

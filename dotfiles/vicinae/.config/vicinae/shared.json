@@ -12,6 +12,13 @@
       "enabled": false
     }
   },
+  "favorites": [
+    "files:search",
+    "@lardissone/store.raycast.raindrop-io:search",
+    "@marcjulian/store.raycast.obsidian:searchNoteCommand",
+    "@jomifepe/store.raycast.bitwarden:search",
+    "clipboard:history"
+  ],
   "fallbacks": [
     "shortcuts:sct_google",
     "shortcuts:sct_duckduckgo",
