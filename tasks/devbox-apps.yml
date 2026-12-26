@@ -518,7 +518,8 @@
         owner: root
         group: root
         mode: "0644"
-        content: 'KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"\n'
+        content: |
+          KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"
       register: devbox_uinput_rule
 
     - name: Add development user to the input group

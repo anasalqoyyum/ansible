@@ -12,7 +12,7 @@ Managed files in `dotfiles/vicinae/`:
 | --- | --- | --- | --- |
 | `dotfiles/vicinae/.config/vicinae/shared.json` | Shared preferences, fallbacks, aliases (`cl`, `gpt`), non-secret Bitwarden settings, and disabled commands for `github` and `spotify-player` | Stowed to `~/.config/vicinae/shared.json` | Copied to `%LOCALAPPDATA%\vicinae\config\shared.json` |
 | `dotfiles/vicinae/.config/vicinae/settings.macos.json` | macOS seed (`cmd+space` trigger and `audio-device` disabled commands) | Seeded once (`force: false`) to `~/.config/vicinae/settings.json` on Darwin | Unused |
-| `dotfiles/vicinae/.config/vicinae/settings.linux.json` | Linux seed (Hyprland owns `Alt+Space`) | Seeded once (`force: false`) to `~/.config/vicinae/settings.json` on Linux | Unused |
+| `dotfiles/vicinae/.config/vicinae/settings.linux.json` | Linux seed (Hyprland owns `Alt+Space`, disables `@tiagem/store.vicinae.coffee:status`) | Seeded once (`force: false`) to `~/.config/vicinae/settings.json` on Linux | Unused |
 | `dotfiles/vicinae/.config/vicinae/settings.win.json` | Windows settings backup (`super` trigger, `audio-device` disabled commands, `kill-wsl` alias) | Ignored by Stow | Copied to `%LOCALAPPDATA%\vicinae\config\settings.json` |
 | `dotfiles/vicinae/.local/share/vicinae/shortcuts/shortcuts.json` | Shared shortcuts (`ChatGPT`, `Raindrop`, Google, DuckDuckGo, Bing) | Seeded once (`force: false`) to `~/.local/share/vicinae/shortcuts/shortcuts.json` | Copied to `%LOCALAPPDATA%\vicinae\data\shortcuts\shortcuts.json` |
 | `dotfiles/vicinae/.local/share/vicinae/scripts/kill-wsl.ps1` | Windows script command for `wsl --shutdown` | Ignored by Stow | Copied to `%LOCALAPPDATA%\vicinae\data\scripts\kill-wsl.ps1` |
@@ -76,7 +76,9 @@ Install from the Raycast Store inside Vicinae (or use Vicinae's native store whe
 
 ### Ubuntu devbox (`en`)
 
+- `tasks/core-setup.yml` installs `pulseaudio-utils` (`pactl`) for Vicinae audio control and the `pulseaudio` extension.
 - `tasks/devbox-apps.yml` (`--tags vicinae` or `--tags hyprland`) downloads the SHA-256 verified `Vicinae-x86_64.AppImage`, extracts it to `/usr/local/lib/vicinae`, links `/usr/local/bin/vicinae`, copies desktop files, themes, and icons, grants `cap_dac_override=ep` to `vicinae-input-server`, configures `/etc/modules-load.d/uinput.conf` and `/etc/udev/rules.d/99-uinput.rules`, and adds the user to the `input` group.
+- `dotfiles/vicinae/.config/vicinae/settings.linux.json` disables `@tiagem/store.vicinae.coffee:status` by default so its 60-second background poll does not fail on Linux.
 - `dotfiles/hyprland/.config/hypr/hyprland.conf` starts `vicinae server`, binds `Alt+Space` to `vicinae toggle`, binds `Super+V` to `vicinae vicinae://launch/clipboard/history`, and defines Hyprland `0.53+` layer rules (`vicinae-blur` and `vicinae-no-animation`).
 - Waybar and Hyprland pickers (`notification-history`, `waybar/power-menu`, `waybar/audio-output`, and `waybar/network-toggle`) use `vicinae dmenu` instead of `fuzzel`.
 - Install Linux native Vicinae store extensions:

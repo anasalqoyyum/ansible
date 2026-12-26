@@ -172,6 +172,7 @@ class LinuxSetupTest(unittest.TestCase):
                 self.assertNotIn("libncursesw5-dev", packages)
                 self.assertIn("libfuse2t64", packages)
                 self.assertNotIn("fuse", packages)
+                self.assertIn("pulseaudio-utils", packages)
 
     def test_docker_repairs_repository_on_wsl_and_native_ubuntu(self):
         tasks = self.sandbox(self.tasks("docker-setup.yml"))

@@ -1317,7 +1317,10 @@ esac
         )
         self.assertIn("cap_dac_override=ep", cap_state.read_text())
         self.assertEqual((self.root / "uinput-module.conf").read_text(), "uinput\n")
-        self.assertIn('KERNEL=="uinput"', (self.root / "99-uinput.rules").read_text())
+        self.assertEqual(
+            (self.root / "99-uinput.rules").read_text(),
+            'KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"\n',
+        )
         self.assert_no_changes(self.play(tasks, variables, tags="vicinae"))
         self.assert_no_changes(self.play(tasks, variables, check=True, tags="vicinae"))
 

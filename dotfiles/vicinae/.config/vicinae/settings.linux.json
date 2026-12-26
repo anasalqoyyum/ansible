@@ -7,5 +7,14 @@
     "dark": {
       "name": "vicinae-dark"
     }
+  },
+  "providers": {
+    "@tiagem/store.vicinae.coffee": {
+      "entrypoints": {
+        "status": {
+          "enabled": false
+        }
+      }
+    }
   }
 }
