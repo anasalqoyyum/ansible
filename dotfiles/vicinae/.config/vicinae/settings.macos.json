@@ -1,0 +1,38 @@
+{
+  "$schema": "https://vicinae.com/schemas/config.json",
+  "imports": [
+    "./shared.json"
+  ],
+  "global_shortcuts": {
+    "toggle": "cmd+space"
+  },
+  "theme": {
+    "dark": {
+      "name": "vicinae-dark"
+    }
+  },
+  "providers": {
+    "@benvp/store.raycast.audio-device": {
+      "entrypoints": {
+        "customize-order": {
+          "enabled": false
+        },
+        "favourite": {
+          "enabled": false
+        },
+        "toggle-favourites": {
+          "enabled": false
+        },
+        "use-combo1": {
+          "enabled": false
+        },
+        "use-combo2": {
+          "enabled": false
+        },
+        "use-combo3": {
+          "enabled": false
+        }
+      }
+    }
+  }
+}

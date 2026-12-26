@@ -834,11 +834,20 @@ esac
             (REPO / "tasks/devbox-apps.yml")
             .read_text()
             .replace("/opt/helium", str(self.root / "opt/helium"))
+            .replace("/opt/vicinae", str(self.root / "opt/vicinae"))
             .replace("/usr/local", str(self.root / "usr/local"))
             .replace("/usr/bin/google-chrome-stable", str(self.root / "chrome"))
             .replace(
                 "/etc/apparmor.d/devbox-t3code-appimage",
                 str(self.root / "t3code-apparmor"),
+            )
+            .replace(
+                "/etc/modules-load.d/uinput.conf",
+                str(self.root / "uinput-module.conf"),
+            )
+            .replace(
+                "/etc/udev/rules.d/99-uinput.rules",
+                str(self.root / "99-uinput.rules"),
             )
         )
         for entry in tasks:
@@ -849,6 +858,21 @@ esac
                     task["ansible.builtin.uri"]["url"] = task["ansible.builtin.uri"][
                         "url"
                     ].replace("https://api.github.com", self.application_url)
+                if task["name"] in {
+                    "Load uinput kernel module on boot",
+                    "Configure /dev/uinput udev rule for Wayland input",
+                }:
+                    module = task["ansible.builtin.copy"]
+                    self.assertEqual(module.pop("owner"), "root")
+                    self.assertEqual(module.pop("group"), "root")
+                if task["name"] == "Add development user to the input group":
+                    user = task.pop("ansible.builtin.user")
+                    self.assertEqual(user["groups"], ["input"])
+                    self.assertTrue(user["append"])
+                    task["ansible.builtin.debug"] = {"msg": "input-group"}
+                if task["name"] == "Reload udev rules for /dev/uinput":
+                    task.pop("ansible.builtin.shell")
+                    task["ansible.builtin.debug"] = {"msg": "reload-udev"}
                 if (
                     task["name"]
                     == "Allow T3 Code AppImage to use the Electron user namespace sandbox"
@@ -1232,6 +1256,85 @@ esac
                     self.play(tasks, tags="helium")
                 self.assertIn(message, error.exception.stdout)
                 self.assertFalse((self.root / "opt/helium").exists())
+
+    def test_vicinae_install_is_verified_idempotent_and_configures_uinput(self):
+        path = "/repos/vicinaehq/vicinae/releases/latest"
+
+        def appimage(version):
+            return (
+                "#!/bin/sh\n"
+                "set -eu\n"
+                'test "$1" = --appimage-extract\n'
+                "mkdir -p squashfs-root/usr/bin squashfs-root/usr/libexec/vicinae "
+                "squashfs-root/usr/share/vicinae/themes squashfs-root/usr/share/applications "
+                "squashfs-root/usr/share/icons/hicolor/512x512/apps\n"
+                f"printf '#!/bin/sh\\necho vicinae-{version}\\n' > squashfs-root/usr/bin/vicinae\n"
+                "chmod 755 squashfs-root/usr/bin/vicinae\n"
+                "printf '#!/bin/sh\\n' > squashfs-root/usr/libexec/vicinae/vicinae-input-server\n"
+                "chmod 755 squashfs-root/usr/libexec/vicinae/vicinae-input-server\n"
+                f"printf 'theme-{version}' > squashfs-root/usr/share/vicinae/themes/dark.json\n"
+                "printf '[Desktop Entry]\\nName=Vicinae\\n' > squashfs-root/usr/share/applications/vicinae.desktop\n"
+                f"printf 'icon-{version}' > squashfs-root/usr/share/icons/hicolor/512x512/apps/vicinae.png\n"
+            ).encode()
+
+        bin_dir = self.root / "fake-cap-bin"
+        bin_dir.mkdir()
+        cap_state = self.root / "cap-state"
+        getcap = bin_dir / "getcap"
+        getcap.write_text(f'#!/bin/sh\ncat "{cap_state}" 2>/dev/null || true\n')
+        getcap.chmod(0o755)
+        setcap = bin_dir / "setcap"
+        setcap.write_text(
+            f'#!/bin/sh\nset -eu\nprintf "%s %s\\n" "$2" "$1" > "{cap_state}"\n'
+        )
+        setcap.chmod(0o755)
+        self.env["PATH"] = f"{bin_dir}:{self.env['PATH']}"
+
+        image = appimage("0.31.2")
+        releases = {path: {"assets": []}, "/Vicinae-x86_64.AppImage": image}
+        tasks = self.application_tasks(releases)
+        asset = {
+            "name": "Vicinae-x86_64.AppImage",
+            "browser_download_url": f"{self.application_url}/Vicinae-x86_64.AppImage",
+            "digest": f"sha256:{hashlib.sha256(image).hexdigest()}",
+        }
+        releases[path]["assets"] = [
+            {"name": "Vicinae-aarch64.AppImage"},
+            asset,
+        ]
+        variables = {
+            "ansible_facts": {"user_dir": str(self.home), "user_id": "devbox-test"}
+        }
+        installed = self.root / "opt/vicinae/Vicinae-x86_64.AppImage"
+        self.play(tasks, variables, check=True, tags="vicinae")
+        self.assertFalse(installed.exists())
+        self.play(tasks, variables, tags="vicinae")
+        self.assertEqual(installed.read_bytes(), image)
+        link = self.root / "usr/local/bin/vicinae"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(
+            subprocess.check_output([str(link)], text=True).strip(), "vicinae-0.31.2"
+        )
+        self.assertIn("cap_dac_override=ep", cap_state.read_text())
+        self.assertEqual((self.root / "uinput-module.conf").read_text(), "uinput\n")
+        self.assertIn('KERNEL=="uinput"', (self.root / "99-uinput.rules").read_text())
+        self.assert_no_changes(self.play(tasks, variables, tags="vicinae"))
+        self.assert_no_changes(self.play(tasks, variables, check=True, tags="vicinae"))
+
+    def test_vicinae_rejects_missing_architecture_and_checksum(self):
+        path = "/repos/vicinaehq/vicinae/releases/latest"
+        releases = {path: {"assets": []}}
+        tasks = self.application_tasks(releases)
+        for assets, message in [
+            ([{"name": "Vicinae-aarch64.AppImage"}], "no unique x86_64 AppImage"),
+            ([{"name": "Vicinae-x86_64.AppImage"}], "missing its SHA-256"),
+        ]:
+            with self.subTest(message=message):
+                releases[path]["assets"] = assets
+                with self.assertRaises(subprocess.CalledProcessError) as error:
+                    self.play(tasks, tags="vicinae")
+                self.assertIn(message, error.exception.stdout)
+                self.assertFalse((self.root / "opt/vicinae").exists())
 
     def test_chrome_is_available_without_the_virtual_desktop(self):
         tasks = self.application_tasks({})
@@ -1683,9 +1786,9 @@ class ScreenshotTest(unittest.TestCase):
             )
 
 
-class ClipboardHistoryTest(unittest.TestCase):
+class VicinaeDmenuPickersTest(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="clipboard-history-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="vicinae-pickers-test-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.bin = self.root / "bin"
@@ -1695,110 +1798,116 @@ class ClipboardHistoryTest(unittest.TestCase):
             "PATH": f"{self.bin}:{os.environ['PATH']}",
             "TEST_ROOT": str(self.root),
         }
-        self.command(
-            "cliphist",
-            'case "$1" in\n'
-            '  list) printf "1\\ttext entry\\n2\\timage entry\\n" ;;\n'
-            '  decode) IFS= read -r selection\n'
-            '    printf "%s" "$selection" > "$TEST_ROOT/selected"\n'
-            '    cat "$TEST_ROOT/image.png" ;;\n'
-            'esac',
-        )
-        self.command("fuzzel", "sed -n '2p'")
-        self.command("wl-copy", 'cat > "$TEST_ROOT/clipboard"')
-        self.active_window = self.root / "active-window.json"
-        self.active_window.write_text(
-            json.dumps({"address": "0x1234", "class": "helium"})
-        )
-        self.command(
-            "hyprctl",
-            'case "$1" in\n'
-            '  activewindow) cat "$TEST_ROOT/active-window.json" ;;\n'
-            '  dispatch) printf "%s\\n" "$@" > "$TEST_ROOT/paste-command"\n'
-            '    cp "$TEST_ROOT/clipboard" "$TEST_ROOT/pasted" ;;\n'
-            'esac',
-        )
-        self.clipboard = self.root / "clipboard"
-        self.clipboard.write_bytes(b"existing clipboard")
 
     def command(self, name, body):
         path = self.bin / name
         path.write_text(f"#!/bin/sh\nset -eu\n{body}\n")
         path.chmod(0o755)
 
-    def pick(self):
-        return subprocess.run(
-            [str(REPO / "dotfiles/hyprland/.config/hypr/clipboard-history")],
+    def test_hyprland_uses_vicinae_for_launcher_and_clipboard_history(self):
+        session = (REPO / "dotfiles/hyprland/.config/hypr/hyprland.conf").read_text()
+        self.assertIn("$menu = vicinae toggle", session)
+        self.assertIn("exec-once = vicinae server", session)
+        self.assertIn(
+            "bind = SUPER, V, exec, vicinae vicinae://launch/clipboard/history",
+            session,
+        )
+        self.assertIn("match:namespace = vicinae", session)
+        self.assertNotIn("fuzzel", session)
+        self.assertNotIn("cliphist", session)
+        self.assertFalse(
+            (REPO / "dotfiles/hyprland/.config/hypr/clipboard-history").exists()
+        )
+        self.assertFalse((REPO / "dotfiles/hyprland/.config/fuzzel").exists())
+
+    def test_audio_output_marks_active_sink_and_selects_by_vicinae_index(self):
+        sinks = [
+            {
+                "id": 42,
+                "type": "PipeWire:Interface:Node",
+                "info": {
+                    "props": {
+                        "media.class": "Audio/Sink",
+                        "node.description": "Built-in Audio",
+                    }
+                },
+            },
+            {
+                "id": 57,
+                "type": "PipeWire:Interface:Node",
+                "info": {
+                    "props": {
+                        "media.class": "Audio/Sink",
+                        "node.description": "USB Headphones",
+                    }
+                },
+            },
+        ]
+        (self.root / "sinks.json").write_text(json.dumps(sinks))
+        self.command("pw-dump", 'cat "$TEST_ROOT/sinks.json"')
+        self.command(
+            "wpctl",
+            'case "$1" in\n'
+            '  inspect) printf "id 42, type PipeWire:Interface:Node\\n" ;;\n'
+            '  set-default) printf "%s\\n" "$2" > "$TEST_ROOT/default-sink" ;;\n'
+            'esac',
+        )
+        self.command(
+            "vicinae",
+            'test "$1" = dmenu\n'
+            'test "$2" = --format\n'
+            'test "$3" = index\n'
+            'cat > "$TEST_ROOT/menu-items"\n'
+            'printf "1\\n"',
+        )
+        result = subprocess.run(
+            [str(REPO / "dotfiles/hyprland/.config/waybar/audio-output")],
             env=self.env,
             capture_output=True,
             text=True,
         )
-
-    def test_selected_image_is_restored_without_changing_its_bytes(self):
-        image = b"\x89PNG\r\n\x1a\n\x00binary-fixture\xff\n"
-        (self.root / "image.png").write_bytes(image)
-        result = self.pick()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.root / "selected").read_text(), "2\timage entry")
-        self.assertEqual(self.clipboard.read_bytes(), image)
-        self.assertEqual((self.root / "pasted").read_bytes(), image)
         self.assertEqual(
-            (self.root / "paste-command").read_text().splitlines(),
-            ["dispatch", "sendshortcut", "CTRL,v,address:0x1234"],
+            (self.root / "menu-items").read_text().splitlines(),
+            ["* Built-in Audio", "  USB Headphones"],
         )
+        self.assertEqual((self.root / "default-sink").read_text().strip(), "57")
 
-    def test_paste_targets_the_window_from_before_the_picker_opened(self):
-        (self.root / "image.png").write_bytes(b"selected text\n")
+    def test_power_menu_cancel_exits_cleanly_without_running_actions(self):
+        self.command("vicinae", 'test "$1" = dmenu\ncat > /dev/null\nexit 1')
+        self.command("loginctl", 'echo called > "$TEST_ROOT/called"')
+        result = subprocess.run(
+            [str(REPO / "dotfiles/hyprland/.config/waybar/power-menu")],
+            env=self.env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.root / "called").exists())
+
+    def test_network_toggle_uses_vicinae_dmenu_for_disconnect_confirmation(self):
         self.command(
-            "fuzzel",
-            'printf \'{"address":"0x5678","class":"other-app"}\' '
-            '> "$TEST_ROOT/active-window.json"\n'
-            "sed -n '1p'",
+            "nmcli",
+            'case "$1" in\n'
+            '  -t) printf "wlan0:wifi\\n" ;;\n'
+            '  -g) printf "100 (connected)\\n" ;;\n'
+            '  device) printf "%s\\n" "$*" > "$TEST_ROOT/nmcli-call" ;;\n'
+            'esac',
         )
-        result = self.pick()
+        self.command(
+            "vicinae",
+            'test "$1" = dmenu\ncat > "$TEST_ROOT/net-menu"\nprintf "Disconnect wlan0\\n"',
+        )
+        result = subprocess.run(
+            [str(REPO / "dotfiles/hyprland/.config/waybar/network-toggle"), "wifi"],
+            env=self.env,
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
-            (self.root / "paste-command").read_text().splitlines(),
-            ["dispatch", "sendshortcut", "CTRL,v,address:0x1234"],
+            (self.root / "nmcli-call").read_text().strip(), "device disconnect wlan0"
         )
-
-    def test_ghostty_receives_its_terminal_paste_shortcut(self):
-        self.active_window.write_text(
-            json.dumps({"address": "0x1234", "class": "com.mitchellh.ghostty"})
-        )
-        (self.root / "image.png").write_bytes(b"selected text\n")
-        result = self.pick()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            (self.root / "paste-command").read_text().splitlines(),
-            ["dispatch", "sendshortcut", "CTRL SHIFT,v,address:0x1234"],
-        )
-
-    def test_no_active_window_restores_clipboard_without_pasting(self):
-        self.active_window.write_text("{}")
-        (self.root / "image.png").write_bytes(b"selected text\n")
-        result = self.pick()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.clipboard.read_bytes(), b"selected text\n")
-        self.assertFalse((self.root / "paste-command").exists())
-
-    def test_copy_failure_does_not_send_a_paste_shortcut(self):
-        (self.root / "image.png").write_bytes(b"selected text\n")
-        self.command("wl-copy", "cat >/dev/null; exit 1")
-        result = self.pick()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.clipboard.read_bytes(), b"existing clipboard")
-        self.assertFalse((self.root / "paste-command").exists())
-
-    def test_cancel_and_empty_selection_preserve_the_clipboard(self):
-        for body in ["cat >/dev/null; exit 1", "cat >/dev/null; exit 0"]:
-            with self.subTest(selector=body):
-                self.command("fuzzel", body)
-                result = self.pick()
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(self.clipboard.read_bytes(), b"existing clipboard")
-                self.assertFalse((self.root / "selected").exists())
-                self.assertFalse((self.root / "paste-command").exists())
 
 
 if __name__ == "__main__":

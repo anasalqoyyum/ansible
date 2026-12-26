@@ -684,6 +684,10 @@ class DotfilesTest(unittest.TestCase):
             "opencode/.config/opencode/opencode.json",
             "starship/.config/starship.toml",
             "zed/.config/zed/settings.json",
+            "vicinae/.config/vicinae/shared.json",
+            "vicinae/.config/vicinae/settings.win.json",
+            "vicinae/.local/share/vicinae/shortcuts/shortcuts.json",
+            "vicinae/.local/share/vicinae/scripts/kill-wsl.ps1",
             "komorebi/.config/komorebi/whkdrc",
             "komorebi/.config/komorebi/komorebi.json",
             "komorebi/.config/komorebi/applications.win.json",
@@ -1031,6 +1035,139 @@ class DotfilesTest(unittest.TestCase):
         self.run_command(argv)
         self.assertEqual(json.loads(settings.read_text()), shared)
         self.assertEqual(stat.S_IMODE(settings.stat().st_mode), 0o600)
+
+    def test_vicinae_settings_and_shortcuts_seeded_without_stow_conflict(self):
+        self.env["STOW_FOLDERS"] = "pi,demo,vicinae"
+        self.write(
+            self.source / "vicinae/.config/vicinae/shared.json",
+            '{\n  "keybinding": "vim"\n}\n',
+        )
+        self.write(
+            self.source / "vicinae/.config/vicinae/settings.linux.json",
+            '{\n  "imports": ["./shared.json"]\n}\n',
+        )
+        self.write(
+            self.source / "vicinae/.config/vicinae/settings.macos.json",
+            '{\n  "imports": ["./shared.json"],\n  "global_shortcuts": {"toggle": "cmd+space"}\n}\n',
+        )
+        self.write(
+            self.source / "vicinae/.config/vicinae/settings.win.json",
+            '{\n  "imports": ["./shared.json"],\n  "global_shortcuts": {"toggle": "super"}\n}\n',
+        )
+        self.write(
+            self.source / "vicinae/.local/share/vicinae/shortcuts/shortcuts.json",
+            '[{"id": "sct_chatgpt"}]\n',
+        )
+        self.write(
+            self.source / "vicinae/.local/share/vicinae/scripts/kill-wsl.ps1",
+            "wsl --shutdown\n",
+        )
+        self.rsync()
+
+        utils = self.source.parent / "utils"
+        utils.mkdir()
+        shutil.copy(REPO / "utils/preserve-local-dotfiles.py", utils)
+        names = {
+            "Ensure .dotfiles directory exists",
+            "Preserve local state behind legacy directory symlinks",
+            "Sync dotfiles from repo (idempotent)",
+            "Preview dotfiles sync changes in check mode",
+            "Make scripts executable",
+            "Run stow to create symlinks",
+            "Ensure Vicinae config directory exists",
+            "Seed Vicinae settings on fresh machines",
+            "Ensure Vicinae shortcuts directory exists",
+            "Seed Vicinae shortcuts on fresh machines",
+        }
+        playbook = self.source.parent / "test-vicinae.yml"
+        playbook.write_text(
+            yaml.safe_dump(
+                [
+                    {
+                        "hosts": "localhost",
+                        "connection": "local",
+                        "gather_facts": False,
+                        "tasks": [task for task in TASKS if task["name"] in names],
+                    }
+                ],
+                sort_keys=False,
+            )
+        )
+
+        argv = ["ansible-playbook", "-i", "localhost,", playbook]
+        before = self.snapshot()
+        self.run_command(argv + ["--check"])
+        self.assertEqual(self.snapshot(), before)
+
+        self.run_command(argv)
+        shared = self.home / ".config/vicinae/shared.json"
+        settings = self.home / ".config/vicinae/settings.json"
+        shortcuts = self.home / ".local/share/vicinae/shortcuts/shortcuts.json"
+        self.assertTrue(shared.is_symlink())
+        self.assertEqual(shared.read_text(), '{\n  "keybinding": "vim"\n}\n')
+        self.assertFalse(settings.is_symlink())
+        self.assertEqual(settings.read_text(), '{\n  "imports": ["./shared.json"]\n}\n')
+        self.assertFalse(shortcuts.is_symlink())
+        self.assertEqual(shortcuts.read_text(), '[{"id": "sct_chatgpt"}]\n')
+        for excluded in [
+            ".config/vicinae/settings.win.json",
+            ".config/vicinae/settings.macos.json",
+            ".config/vicinae/settings.linux.json",
+            ".local/share/vicinae/scripts/kill-wsl.ps1",
+        ]:
+            self.assertFalse(os.path.lexists(self.home / excluded), excluded)
+
+        # Local GUI edits survive subsequent syncs without Stow conflicts.
+        local_settings = '{\n  "imports": ["./shared.json"],\n  "theme": {"dark": {"name": "custom"}}\n}\n'
+        local_shortcuts = '[{"id": "sct_chatgpt", "openCount": 5}]\n'
+        settings.write_text(local_settings)
+        shortcuts.write_text(local_shortcuts)
+        self.run_command(argv)
+        self.assertEqual(settings.read_text(), local_settings)
+        self.assertEqual(shortcuts.read_text(), local_shortcuts)
+
+        # Verify make sync-vicinae-windows pulls Windows Vicinae files back into the repo.
+        win_home = self.root / "win-home"
+        win_vicinae = win_home / "AppData/Local/vicinae"
+        self.write(win_vicinae / "config/shared.json", '{"keybinding": "vim"}\n')
+        self.write(
+            win_vicinae / "config/settings.json",
+            '{"global_shortcuts": {"toggle": "super"}}\n',
+        )
+        self.write(
+            win_vicinae / "data/shortcuts/shortcuts.json", '[{"id": "sct_raindrop"}]\n'
+        )
+        self.write(win_vicinae / "data/scripts/kill-wsl.ps1", "wsl --shutdown\n")
+        pulled = self.root / "pulled-vicinae"
+        self.run_command(
+            [
+                "make",
+                "--no-print-directory",
+                "sync-vicinae-windows",
+                f"WINDOWS_HOME={win_home}",
+                f"VICINAE_WINDOWS_DIR={win_vicinae}",
+                f"VICINAE_DOTFILES_DIR={pulled}",
+                "DETECTED_WINDOWS_USER=",
+                "WINDOWS_USER=fixture",
+            ],
+            cwd=REPO,
+        )
+        self.assertEqual(
+            (pulled / ".config/vicinae/shared.json").read_text(),
+            '{"keybinding": "vim"}\n',
+        )
+        self.assertEqual(
+            (pulled / ".config/vicinae/settings.win.json").read_text(),
+            '{"global_shortcuts": {"toggle": "super"}}\n',
+        )
+        self.assertEqual(
+            (pulled / ".local/share/vicinae/shortcuts/shortcuts.json").read_text(),
+            '[{"id": "sct_raindrop"}]\n',
+        )
+        self.assertEqual(
+            (pulled / ".local/share/vicinae/scripts/kill-wsl.ps1").read_text(),
+            "wsl --shutdown\n",
+        )
 
 
 if __name__ == "__main__":

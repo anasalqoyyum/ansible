@@ -1,0 +1,79 @@
+{
+  "$schema": "https://vicinae.com/schemas/config.json",
+  "tray": {
+    "enabled": false
+  },
+  "escape_key_behavior": "navigate_back",
+  "pop_to_root_on_close": false,
+  "pop_to_root_timeout": 90,
+  "keybinding": "vim",
+  "launcher_window": {
+    "compact_mode": {
+      "enabled": false
+    }
+  },
+  "fallbacks": [
+    "shortcuts:sct_google",
+    "shortcuts:sct_duckduckgo",
+    "shortcuts:sct_bing"
+  ],
+  "providers": {
+    "clipboard": {
+      "entrypoints": {
+        "history": {
+          "alias": "cl"
+        }
+      }
+    },
+    "shortcuts": {
+      "entrypoints": {
+        "sct_chatgpt": {
+          "alias": "gpt"
+        }
+      }
+    },
+    "@jomifepe/store.raycast.bitwarden": {
+      "preferences": {
+        "serverUrl": "https://vault.anasalqoyyum.dev/",
+        "fetchFavicons": true
+      }
+    },
+    "@thomaslombart/store.raycast.github": {
+      "entrypoints": {
+        "create-branch": { "enabled": false },
+        "create-repository": { "enabled": false },
+        "my-discussions": { "enabled": false },
+        "search-discussions": { "enabled": false }
+      }
+    },
+    "@mattisssa/store.raycast.spotify-player": {
+      "entrypoints": {
+        "addPlayingSongToPlaylist": { "enabled": false },
+        "back15": { "enabled": false },
+        "copyArtistAndTitle": { "enabled": false },
+        "copyEmbed": { "enabled": false },
+        "copyUrl": { "enabled": false },
+        "current-track": { "enabled": false },
+        "cycleRepeat": { "enabled": false },
+        "dislike": { "enabled": false },
+        "justPlay": { "enabled": false },
+        "like": { "enabled": false },
+        "queue": { "enabled": false },
+        "removeSongFromPlaylist": { "enabled": false },
+        "replay": { "enabled": false },
+        "skip15": { "enabled": false },
+        "startDJ": { "enabled": false },
+        "startRadio": { "enabled": false },
+        "toggleShuffle": { "enabled": false },
+        "volume": { "enabled": false },
+        "volume0": { "enabled": false },
+        "volume25": { "enabled": false },
+        "volume50": { "enabled": false },
+        "volume75": { "enabled": false },
+        "volume100": { "enabled": false },
+        "volumeDown": { "enabled": false },
+        "volumeUp": { "enabled": false }
+      }
+    }
+  }
+}

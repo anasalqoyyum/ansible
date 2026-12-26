@@ -7,8 +7,10 @@ WINDOWS_USER := $(or $(WINDOWS_USER),$(DETECTED_WINDOWS_USER))
 WINDOWS_HOME := /mnt/c/Users/$(WINDOWS_USER)
 ZED_WINDOWS_DIR ?= $(WINDOWS_HOME)/AppData/Roaming/Zed
 ZED_DOTFILES_DIR := ./dotfiles/zed/.config/zed
+VICINAE_WINDOWS_DIR ?= $(WINDOWS_HOME)/AppData/Local/vicinae
+VICINAE_DOTFILES_DIR := ./dotfiles/vicinae
 
-.PHONY: setup-devbox test-linux-setup test-devbox test-tool-upgrades check-devbox validate-devbox ssh-devbox-vault test-dotfiles copy-local sync-dotfiles-linux sync-dotfiles-macos sync-dotfiles-windows sync-zed-windows clean-dsstore bootstrap-collections syntax-check lint check-linux check-macos validate validate-linux validate-macos ssh-linux-vault ssh-macos-vault ssh-linux-vault-file ssh-macos-vault-file
+.PHONY: setup-devbox test-linux-setup test-devbox test-tool-upgrades check-devbox validate-devbox ssh-devbox-vault test-dotfiles copy-local sync-dotfiles-linux sync-dotfiles-macos sync-dotfiles-windows sync-zed-windows sync-vicinae-windows clean-dsstore bootstrap-collections syntax-check lint check-linux check-macos validate validate-linux validate-macos ssh-linux-vault ssh-macos-vault ssh-linux-vault-file ssh-macos-vault-file
 
 VAULT_PASSWORD_FILE ?= .vault_pass
 
@@ -107,6 +109,27 @@ sync-zed-windows:
 	mkdir -p "$(ZED_DOTFILES_DIR)"
 	install -m 0644 "$(ZED_WINDOWS_DIR)/keymap.json" "$(ZED_DOTFILES_DIR)/keymap.json"
 	install -m 0644 "$(ZED_WINDOWS_DIR)/settings.json" "$(ZED_DOTFILES_DIR)/settings.json"
+
+sync-vicinae-windows:
+	@if [ -z "$(WINDOWS_USER)" ]; then \
+		echo "Could not detect the Windows user. Set WINDOWS_USER, for example:" >&2; \
+		echo "  WINDOWS_USER=doubl make sync-vicinae-windows" >&2; \
+		exit 1; \
+	fi
+	@if [ ! -d "$(WINDOWS_HOME)" ]; then \
+		echo "Windows home directory does not exist: $(WINDOWS_HOME)" >&2; \
+		echo "Set WINDOWS_USER if detection picked the wrong account." >&2; \
+		exit 1; \
+	fi
+	mkdir -p "$(VICINAE_DOTFILES_DIR)/.config/vicinae" "$(VICINAE_DOTFILES_DIR)/.local/share/vicinae/shortcuts" "$(VICINAE_DOTFILES_DIR)/.local/share/vicinae/scripts"
+	install -m 0644 "$(VICINAE_WINDOWS_DIR)/config/shared.json" "$(VICINAE_DOTFILES_DIR)/.config/vicinae/shared.json"
+	install -m 0644 "$(VICINAE_WINDOWS_DIR)/config/settings.json" "$(VICINAE_DOTFILES_DIR)/.config/vicinae/settings.win.json"
+	if [ -f "$(VICINAE_WINDOWS_DIR)/data/shortcuts/shortcuts.json" ]; then \
+		install -m 0644 "$(VICINAE_WINDOWS_DIR)/data/shortcuts/shortcuts.json" "$(VICINAE_DOTFILES_DIR)/.local/share/vicinae/shortcuts/shortcuts.json"; \
+	fi
+	if [ -d "$(VICINAE_WINDOWS_DIR)/data/scripts" ]; then \
+		rsync -a --no-specials "$(VICINAE_WINDOWS_DIR)/data/scripts/" "$(VICINAE_DOTFILES_DIR)/.local/share/vicinae/scripts/"; \
+	fi
 
 # Target: remove all .DS_Store files recursively
 clean-dsstore:

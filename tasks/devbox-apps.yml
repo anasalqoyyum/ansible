@@ -227,14 +227,12 @@
           - xwayland
           - hyprpolkitagent
           - waybar
-          - fuzzel
           - fonts-noto-core
           - hyprlock
           - hypridle
           - hyprpaper
           - playerctl
           - wl-clipboard
-          - cliphist
           - hyprpicker
           - xdg-user-dirs
           - xdg-utils
@@ -365,6 +363,180 @@
         src: "{{ playbook_dir }}/bg/underwater.png"
         dest: "{{ ansible_facts['user_dir'] }}/.local/share/backgrounds/underwater.png"
         mode: "0644"
+
+- name: Install latest Vicinae release
+  tags: [vicinae, hyprland]
+  block:
+    - name: Query latest Vicinae release
+      ansible.builtin.uri:
+        url: https://api.github.com/repos/vicinaehq/vicinae/releases/latest
+        headers:
+          Accept: application/vnd.github+json
+        return_content: true
+      register: devbox_vicinae_release
+      check_mode: false
+      changed_when: false
+
+    - name: Select Vicinae AppImage for x86_64
+      ansible.builtin.set_fact:
+        devbox_vicinae_assets: >-
+          {{ devbox_vicinae_release.json.assets
+             | selectattr('name', 'match', '^Vicinae-x86_64\.AppImage$')
+             | list }}
+
+    - name: Require a matching Vicinae AppImage
+      ansible.builtin.assert:
+        that: devbox_vicinae_assets | length == 1
+        fail_msg: "The latest Vicinae release has no unique x86_64 AppImage."
+
+    - name: Require the Vicinae AppImage checksum
+      ansible.builtin.assert:
+        that: devbox_vicinae_assets[0].digest | default('') is match('^sha256:[0-9a-f]{64}$')
+        fail_msg: "The Vicinae AppImage is missing its SHA-256 release digest."
+
+    - name: Install Vicinae runtime and capability tools
+      become: true
+      ansible.builtin.apt:
+        name:
+          - libfuse2t64
+          - libcap2-bin
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create Vicinae installation directories
+      become: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /opt/vicinae
+        - /usr/local/lib
+        - /usr/local/bin
+        - /usr/local/share/applications
+        - /usr/local/share/vicinae/themes
+        - /usr/local/share/icons/hicolor/512x512/apps
+      register: devbox_vicinae_directories
+
+    - name: Download or update Vicinae AppImage
+      become: true
+      ansible.builtin.get_url:
+        url: "{{ devbox_vicinae_assets[0].browser_download_url }}"
+        checksum: "{{ devbox_vicinae_assets[0].digest }}"
+        dest: /opt/vicinae/Vicinae-x86_64.AppImage
+        mode: "0755"
+      register: devbox_vicinae_download
+      when: not ansible_check_mode or not devbox_vicinae_directories.changed
+
+    - name: Check extracted Vicinae binary
+      ansible.builtin.stat:
+        path: /usr/local/lib/vicinae/usr/bin/vicinae
+      register: devbox_vicinae_extracted
+
+    - name: Extract Vicinae AppImage into /usr/local/lib/vicinae
+      become: true
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          set -euo pipefail
+          extract_dir=/usr/local/lib/vicinae.extract
+          rm -rf "$extract_dir"
+          mkdir -p "$extract_dir"
+          cd "$extract_dir"
+          /opt/vicinae/Vicinae-x86_64.AppImage --appimage-extract >/dev/null
+          mv squashfs-root/* squashfs-root/.[!.]* . 2>/dev/null || true
+          rm -rf squashfs-root
+          chmod -R u=rwX,go=rX "$extract_dir"
+          rm -rf /usr/local/lib/vicinae
+          mv "$extract_dir" /usr/local/lib/vicinae
+          if [ -d /usr/local/lib/vicinae/usr/share/vicinae/themes ]; then
+            cp -r /usr/local/lib/vicinae/usr/share/vicinae/themes/. /usr/local/share/vicinae/themes/
+          fi
+          if ls /usr/local/lib/vicinae/usr/share/applications/vicinae*.desktop >/dev/null 2>&1; then
+            cp /usr/local/lib/vicinae/usr/share/applications/vicinae*.desktop /usr/local/share/applications/
+          fi
+          if [ -f /usr/local/lib/vicinae/usr/share/icons/hicolor/512x512/apps/vicinae.png ]; then
+            cp /usr/local/lib/vicinae/usr/share/icons/hicolor/512x512/apps/vicinae.png /usr/local/share/icons/hicolor/512x512/apps/vicinae.png
+          fi
+      when:
+        - not ansible_check_mode or not devbox_vicinae_directories.changed
+        - devbox_vicinae_download.changed or not devbox_vicinae_extracted.stat.exists
+      changed_when: true
+
+    - name: Link Vicinae command into /usr/local/bin
+      become: true
+      ansible.builtin.file:
+        src: /usr/local/lib/vicinae/usr/bin/vicinae
+        dest: /usr/local/bin/vicinae
+        state: link
+        force: true
+      when: not ansible_check_mode or not devbox_vicinae_directories.changed
+
+    - name: Check Vicinae input server binary
+      ansible.builtin.stat:
+        path: /usr/local/lib/vicinae/usr/libexec/vicinae/vicinae-input-server
+      register: devbox_vicinae_input_server
+
+    - name: Check Vicinae input server capabilities
+      become: true
+      ansible.builtin.command:
+        argv:
+          - getcap
+          - /usr/local/lib/vicinae/usr/libexec/vicinae/vicinae-input-server
+      register: devbox_vicinae_input_caps
+      check_mode: false
+      changed_when: false
+      failed_when: false
+      when: devbox_vicinae_input_server.stat.exists
+
+    - name: Grant Vicinae input server uinput capability
+      become: true
+      ansible.builtin.command:
+        argv:
+          - setcap
+          - cap_dac_override=ep
+          - /usr/local/lib/vicinae/usr/libexec/vicinae/vicinae-input-server
+      when:
+        - devbox_vicinae_input_server.stat.exists
+        - "'cap_dac_override=ep' not in (devbox_vicinae_input_caps.stdout | default(''))"
+      changed_when: true
+
+    - name: Load uinput kernel module on boot
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/uinput.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: "uinput\n"
+
+    - name: Configure /dev/uinput udev rule for Wayland input
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/udev/rules.d/99-uinput.rules
+        owner: root
+        group: root
+        mode: "0644"
+        content: 'KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"\n'
+      register: devbox_uinput_rule
+
+    - name: Add development user to the input group
+      become: true
+      ansible.builtin.user:
+        name: "{{ ansible_facts['user_id'] }}"
+        groups: [input]
+        append: true
+
+    - name: Reload udev rules for /dev/uinput
+      become: true
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: set -euo pipefail && modprobe uinput && udevadm control --reload-rules && udevadm trigger /dev/uinput
+      when:
+        - devbox_uinput_rule.changed
+        - not ansible_check_mode
+      changed_when: true
 
 - name: Install Zed
   tags: [zed]

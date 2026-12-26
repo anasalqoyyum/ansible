@@ -11,8 +11,7 @@ Config lives in `dotfiles/komorebi` (Windows), `dotfiles/yabai` (macOS), and `do
 ## Windows
 
 1. Install through Scoop: `komorebi` and `whkd`
-2. Setup komorebi-run, komorebi-stop, komorebi-kill through Raycast
-3. [Optional] Komorebi-switcher for switching UI in Taskbar
+2. [Optional] Komorebi-switcher for switching UI in Taskbar
 
 ## macOS
 
@@ -56,9 +55,9 @@ Logs are at `/tmp/yabai_$USER.err.log` and `/tmp/skhd_$USER.err.log`.
 
 ## Ubuntu devbox
 
-1. Provisioning installs Hyprland, its desktop portal, `hyprpolkitagent`, Waybar, fuzzel, hyprlock, hypridle, and hyprpaper from the Ubuntu archive, and copies `bg/underwater.png` to `~/.local/share/backgrounds/` for the wallpaper and lock screen. Install or update just these with `ansible-playbook local-devbox.yml --tags hyprland --ask-become-pass`.
+1. Provisioning installs Hyprland, its desktop portal, `hyprpolkitagent`, Waybar, Vicinae, hyprlock, hypridle, and hyprpaper, and copies `bg/underwater.png` to `~/.local/share/backgrounds/` for the wallpaper and lock screen. Install or update just these with `ansible-playbook local-devbox.yml --tags hyprland --ask-become-pass`.
 2. Provisioning logs your user in to Hyprland automatically at boot. To use GNOME once, log out and choose Ubuntu from the session menu; the next provisioning run makes Hyprland the saved session again. See [the devbox guide](../docs/devbox.md#hyprland).
-3. Hyprland, Waybar, fuzzel, and hyprlock use the savy-dark Ghostty palette.
+3. Hyprland, Waybar, and hyprlock use the savy-dark Ghostty palette.
 4. Reload after a config change with `hyprctl reload`. Check a config without a running session with `Hyprland --verify-config`. Restart Waybar with `pkill -x waybar; hyprctl dispatch exec waybar`.
 5. Waybar shows workspaces 1–5, the playing track (hidden when nothing plays), Wi-Fi and wired status, volume, CPU, memory, the tray, the clock, and a power menu. Click Wi-Fi or wired to connect or disconnect (disconnecting asks first) and right-click either for `nmtui`. Click the volume to choose an audio output and right-click to mute. The power menu offers lock, display off, log out, restart, and shut down; sleep is absent because the devbox masks suspend. The helper scripts live in `dotfiles/hyprland/.config/waybar/`.
 
@@ -66,7 +65,7 @@ Hyprland is only for the physical desktop. SSH, Tailscale, and Docker do not dep
 
 The Waybar, `hyprpolkitagent`, hypridle, and hyprpaper packages enable their user services for every graphical session, including GNOME. Provisioning disables them globally, and `hyprland.conf` starts them with `exec-once` instead.
 
-Extra devbox bindings: `alt + return` opens Ghostty, `alt + space` opens fuzzel, `alt + shift + m` shows minimized windows, `super + l` locks the screen, and `ctrl + alt + delete` exits Hyprland.
+Extra devbox bindings: `alt + return` opens Ghostty, `alt + space` toggles Vicinae, `super + v` opens Vicinae Clipboard History, `alt + shift + m` shows minimized windows, `super + l` locks the screen, and `ctrl + alt + delete` exits Hyprland.
 
 ## Shortcuts
 

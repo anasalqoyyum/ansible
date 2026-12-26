@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep a log of the notifications apps ask Hokum to show, and list it in fuzzel.
+"""Keep a log of the notifications apps ask Hokum to show, and list it in Vicinae.
 
 Hokum draws cards and stores nothing, so `record` listens to the session bus for
 Notify calls and for Hokum's replies, which carry the id a card was given. `show`
@@ -314,14 +314,14 @@ def full_text(record: dict) -> str:
     return "\n\n".join(parts)
 
 def show() -> int:
-    fuzzel = shutil.which("fuzzel")
-    if fuzzel is None:
-        print("notification-history: fuzzel is not installed", file=sys.stderr)
+    vicinae = shutil.which("vicinae")
+    if vicinae is None:
+        print("notification-history: vicinae is not installed", file=sys.stderr)
         return 1
     records = load()
     labels = [label(record) for record in reversed(records)] or ["No notifications yet"]
     choice = subprocess.run(
-        [fuzzel, "--dmenu", "--no-run-if-empty", "--prompt", "notifications > "],
+        [vicinae, "dmenu", "--placeholder", "notifications > "],
         input="\n".join(labels) + "\n",
         capture_output=True,
         text=True,

@@ -246,6 +246,50 @@
     - dotfiles
     - stow
 
+# Vicinae GUI writes local overrides to settings.json and updates openCount in
+# shortcuts.json, while shared.json stays stowed as a read-only import.
+- name: Ensure Vicinae config directory exists
+  ansible.builtin.file:
+    path: "{{ lookup('env', 'HOME') }}/.config/vicinae"
+    state: directory
+    mode: "0755"
+  tags:
+    - install
+    - dotfiles
+    - stow
+
+- name: Seed Vicinae settings on fresh machines
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/dotfiles/vicinae/.config/vicinae/settings.{{ 'macos' if ansible_facts['system'] | default('Linux') == 'Darwin' else 'linux' }}.json"
+    dest: "{{ lookup('env', 'HOME') }}/.config/vicinae/settings.json"
+    mode: "0644"
+    force: false
+  tags:
+    - install
+    - dotfiles
+    - stow
+
+- name: Ensure Vicinae shortcuts directory exists
+  ansible.builtin.file:
+    path: "{{ lookup('env', 'HOME') }}/.local/share/vicinae/shortcuts"
+    state: directory
+    mode: "0755"
+  tags:
+    - install
+    - dotfiles
+    - stow
+
+- name: Seed Vicinae shortcuts on fresh machines
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/dotfiles/vicinae/.local/share/vicinae/shortcuts/shortcuts.json"
+    dest: "{{ lookup('env', 'HOME') }}/.local/share/vicinae/shortcuts/shortcuts.json"
+    mode: "0644"
+    force: false
+  tags:
+    - install
+    - dotfiles
+    - stow
+
 - name: Ensure Antigravity global config directory exists
   ansible.builtin.file:
     path: "{{ lookup('env', 'HOME') }}/.gemini/config"

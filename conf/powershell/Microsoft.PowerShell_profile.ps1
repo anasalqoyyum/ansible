@@ -1,6 +1,6 @@
 # In a way, I don't know how to properly document this file. It's a PowerShell profile file that I use to configure my PowerShell environment. 
 # It's a mix of things that I've found useful over time. 
-# Other things installed: mise, starship, PowerToys CommandNotFound module, Chocolatey, scoop, btop, gh, neofetch, wslcompact, raycast, neovim
+# Other things installed: mise, starship, PowerToys CommandNotFound module, Chocolatey, scoop, btop, gh, neofetch, wslcompact, vicinae, neovim
 # neovim need (uv tool install --upgrade pynvim) -> https://github.com/neovim/neovim/blob/master/INSTALL.md#windows
 # scoop install -k ripgrep fd fzf 7zip neovim extras/vcredist2022 gh btop mise starship komorebi zoxide
 

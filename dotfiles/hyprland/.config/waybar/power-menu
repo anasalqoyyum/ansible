@@ -3,7 +3,7 @@
 # stands in for sleep.
 set -eu
 
-choice=$(printf 'Lock\nLock & display off\nDisplay off\nLog out\nRestart\nShut down\n' | fuzzel --dmenu --lines 6 --prompt "power > ")
+choice=$(printf 'Lock\nLock & display off\nDisplay off\nLog out\nRestart\nShut down\n' | vicinae dmenu --placeholder "power > ") || exit 0
 
 case $choice in
   Lock) loginctl lock-session ;;

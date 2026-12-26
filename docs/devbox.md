@@ -67,7 +67,7 @@ Do not forward SSH, VNC, BrowserSkill, or application ports on your router.
 | Install the optional OpenBot agent server only with `--tags openbot` | Sign in to OpenBot, connect providers, and optionally authorize its T3 Code MCP connection |
 | Install or update Chrome stable, the latest Helium AppImage, Ghostty's latest community Ubuntu package, Obsidian, OBS Studio, Spotify, and the T3 Code Nightly desktop app; install Zed | Sign in to the desktop apps as needed |
 | Install OpenVPN and WireGuard clients with graphical connection controls | Import your VPN profiles and test connections to your VPN servers |
-| Install Hyprland with Waybar, fuzzel, Hokum notifications, a wallpaper, and an idle lock screen, and start it at boot | Opt into text-console boot on a dedicated headless devbox |
+| Install Hyprland with Waybar, Vicinae, Hokum notifications, a wallpaper, and an idle lock screen, and start it at boot | Opt into text-console boot on a dedicated headless devbox |
 | Create `~/repo/` and `~/repo/worktrees/` | Clone your development repositories when needed |
 | Install, enable, and start native OpenSSH and Tailscale | Restore outbound SSH files using Ansible Vault if wanted |
 | Authorize the existing `.ssh/id_ed25519.pub` without removing other authorized keys | Install and connect the BrowserSkill Chrome extension |
@@ -538,7 +538,7 @@ sessions. The service PATH includes binaries in `~/.local/bin` and mise shims.
 For an existing desktop install, finish active T3 work, take a consistent backup
 of `~/.t3/userdata` after quitting T3, then run the following as your development
 user. The background service opens the same data directory. The **T3 Code
-(Nightly)** launcher in fuzzel opens the desktop client with its embedded server
+(Nightly)** launcher in Vicinae opens the desktop client with its embedded server
 disabled.
 
 ```bash
@@ -904,7 +904,7 @@ Hokum keeps no history: a dismissed card is gone, and its window holds settings
 rather than a backlog. `hokum-history.service` fills that gap. It monitors the
 session bus, keeps the `Notify` calls apps send and the ids Hokum answers with,
 and stores the last 500 in `~/.local/state/hokum-history/log.jsonl`. Left-click
-the Waybar bell to pick from them in fuzzel; Enter copies the whole notification
+the Waybar bell to pick from them in Vicinae; Enter copies the whole notification
 to the clipboard. Middle-click opens Hokum's window, right-click toggles Do Not
 Disturb.
 
@@ -962,17 +962,25 @@ configuration from this repository leaves two dangling links,
 `~/.config/swaync/config.json` and `~/.config/swaync/style.css`. Delete those
 links, and the directory once it is empty.
 
-Press `super + v` to choose a previous clipboard item in fuzzel. Cliphist records
-text and images. Selecting an entry restores its original contents to the
-clipboard and pastes into the window that was active before the picker opened.
-It sends `ctrl + v`, or `ctrl + shift + v` for Ghostty. The application must
-support pasting the selected content. History persists locally; clear it with
-`cliphist wipe`.
+Press `alt + space` to toggle Vicinae, and `super + v` to open Vicinae Clipboard
+History. Hyprland starts `vicinae server` with `exec-once`, and Waybar's power,
+audio output, network disconnect, and notification history pickers use
+`vicinae dmenu`. Provisioning installs Vicinae with `--tags vicinae` (also
+included in `--tags hyprland` and `--tags devbox-apps`), grants
+`cap_dac_override=ep` to `vicinae-input-server`, and configures `/dev/uinput`
+for Wayland paste and snippet expansion. See [Vicinae setup](vicinae.md) for
+shared dotfiles, extensions, and manual login steps.
+
+On machines provisioned before the Vicinae migration, syncing dotfiles prunes
+the retired `~/.config/fuzzel/fuzzel.ini` and `~/.config/hypr/clipboard-history`
+links automatically. Optionally uninstall the unused packages with
+`sudo apt remove fuzzel cliphist`.
+
 Press `super + shift + c` to pick a screen color with hyprpicker and copy its hex
-value. Escape cancels either picker.
+value. Escape cancels the picker.
 
 The `fonts` tag installs the bundled Noto Sans and Google Sans Code Nerd Fonts.
-Noto Sans is the desktop default for fontconfig, GTK, Waybar, fuzzel, Hyprland
+Noto Sans is the desktop default for fontconfig, GTK, Waybar, Hyprland
 group labels, and hyprlock. Google Sans Code is the monospace default and an icon
 fallback in Waybar. The standard Noto Sans family comes from `fonts-noto-core`.
 Install or refresh the fonts with:

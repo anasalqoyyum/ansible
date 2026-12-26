@@ -16,7 +16,7 @@ device=$(nmcli -t -f DEVICE,TYPE device | awk -F: -v type="$type" '$2 == type { 
 
 case $(nmcli -g GENERAL.STATE device show "$device") in
   100*)
-    answer=$(printf 'Disconnect %s\nCancel\n' "$device" | fuzzel --dmenu --lines 2 --prompt "$device > ")
+    answer=$(printf 'Disconnect %s\nCancel\n' "$device" | vicinae dmenu --placeholder "$device > ") || exit 0
     if [ "$answer" = "Disconnect $device" ]; then
       nmcli device disconnect "$device"
     fi

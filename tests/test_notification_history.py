@@ -246,7 +246,7 @@ class NotificationHistoryTest(unittest.TestCase):
         self.deliver(notify_call(summary="Older", cookie=1))
         self.deliver(notify_call(app="Spotify", summary="Newer", cookie=2))
         listed = self.root / "listed"
-        self.command("fuzzel", f'cat > {listed}\nhead -1 {listed}')
+        self.command("vicinae", f'test "$1" = dmenu\ncat > {listed}\nhead -1 {listed}')
         copied = self.root / "copied"
         self.command("wl-copy", f"cat > {copied}")
 
@@ -263,7 +263,7 @@ class NotificationHistoryTest(unittest.TestCase):
 
     def test_an_empty_log_still_answers_the_click(self):
         listed = self.root / "listed"
-        self.command("fuzzel", f'cat > {listed}')
+        self.command("vicinae", f'test "$1" = dmenu\ncat > {listed}')
         self.command("wl-copy", "cat > /dev/null")
 
         self.assertEqual(HISTORY.main(["show"]), 0)
@@ -272,20 +272,20 @@ class NotificationHistoryTest(unittest.TestCase):
     def test_cancelling_the_picker_copies_nothing(self):
         self.deliver(notify_call())
         copied = self.root / "copied"
-        self.command("fuzzel", "cat > /dev/null\nexit 1")
+        self.command("vicinae", 'test "$1" = dmenu\ncat > /dev/null\nexit 1')
         self.command("wl-copy", f"cat > {copied}")
 
         self.assertEqual(HISTORY.main(["show"]), 0)
         self.assertFalse(copied.exists())
 
-    def test_a_missing_fuzzel_is_reported(self):
+    def test_a_missing_vicinae_is_reported(self):
         stderr = io.StringIO()
         with (
             patch.dict(os.environ, {"PATH": str(self.root / "empty")}),
             patch("sys.stderr", stderr),
         ):
             self.assertEqual(HISTORY.main(["show"]), 1)
-        self.assertIn("fuzzel is not installed", stderr.getvalue())
+        self.assertIn("vicinae is not installed", stderr.getvalue())
 
     def test_unknown_arguments_print_usage(self):
         with redirect_stdout(io.StringIO()), patch("sys.stderr", io.StringIO()) as stderr:

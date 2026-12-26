@@ -1,0 +1,11 @@
+{
+  "$schema": "https://vicinae.com/schemas/config.json",
+  "imports": [
+    "./shared.json"
+  ],
+  "theme": {
+    "dark": {
+      "name": "vicinae-dark"
+    }
+  }
+}

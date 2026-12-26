@@ -152,9 +152,13 @@ If the key source path does not exist, the SSH key copy step is skipped with a w
 - Apply dotfiles on Linux: `make sync-dotfiles-linux`
 - Apply dotfiles on macOS: `make sync-dotfiles-macos`
 - Copy dotfiles to Windows: `make sync-dotfiles-windows`
+- Sync Zed config back from Windows: `make sync-zed-windows`
+- Sync Vicinae config, shortcuts, and scripts back from Windows: `make sync-vicinae-windows`
 - Sync local dotfiles back into this repo: `make copy-local`
 - Test sync and migration behavior: `make test-dotfiles`
 - Clean `.DS_Store` files: `make clean-dsstore`
+
+See [docs/vicinae.md](docs/vicinae.md) for cross-machine Vicinae setup, extensions, and manual steps.
 
 Linux and macOS use Stow with `--no-folding`. Directories such as `~/.pi/agent`
 remain real directories, and only managed files link into `~/.dotfiles`. New auth

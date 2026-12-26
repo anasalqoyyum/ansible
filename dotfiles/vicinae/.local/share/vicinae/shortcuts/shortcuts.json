@@ -1,0 +1,52 @@
+[
+  {
+    "id": "sct_chatgpt",
+    "name": "ChatGPT",
+    "icon": "icon://favicon/chatgpt.com",
+    "url": "https://chatgpt.com/?prompt={argument name=\"prompt\"}",
+    "app": "default",
+    "openCount": 0,
+    "createdAt": 1766700000,
+    "updatedAt": 1766700000
+  },
+  {
+    "id": "sct_raindrop",
+    "name": "Raindrop",
+    "icon": "icon://favicon/app.raindrop.io",
+    "url": "https://app.raindrop.io/",
+    "app": "default",
+    "openCount": 0,
+    "createdAt": 1766700000,
+    "updatedAt": 1766700000
+  },
+  {
+    "id": "sct_google",
+    "name": "Google Search",
+    "icon": "icon://favicon/www.google.com",
+    "url": "https://www.google.com/search?q={argument name=\"query\"}",
+    "app": "default",
+    "openCount": 0,
+    "createdAt": 1766700000,
+    "updatedAt": 1766700000
+  },
+  {
+    "id": "sct_duckduckgo",
+    "name": "DuckDuckGo Search",
+    "icon": "icon://favicon/duckduckgo.com",
+    "url": "https://duckduckgo.com/?q={argument name=\"query\"}",
+    "app": "default",
+    "openCount": 0,
+    "createdAt": 1766700000,
+    "updatedAt": 1766700000
+  },
+  {
+    "id": "sct_bing",
+    "name": "Bing Search",
+    "icon": "icon://favicon/www.bing.com",
+    "url": "https://www.bing.com/search?q={argument name=\"query\"}",
+    "app": "default",
+    "openCount": 0,
+    "createdAt": 1766700000,
+    "updatedAt": 1766700000
+  }
+]
