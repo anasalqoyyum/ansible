@@ -35,10 +35,24 @@
         }
       }
     },
+    "files": {
+      "entrypoints": {
+        "search": {
+          "alias": "sf"
+        }
+      }
+    },
     "shortcuts": {
       "entrypoints": {
         "sct_chatgpt": {
           "alias": "gpt"
+        }
+      }
+    },
+    "@anasalqoyyum/vicinae-screenshot": {
+      "entrypoints": {
+        "search-screenshots": {
+          "alias": "sc"
         }
       }
     },
