@@ -154,6 +154,7 @@ If the key source path does not exist, the SSH key copy step is skipped with a w
 - Copy dotfiles to Windows: `make sync-dotfiles-windows`
 - Sync Zed config back from Windows: `make sync-zed-windows`
 - Sync Vicinae config, shortcuts, and scripts back from Windows: `make sync-vicinae-windows`
+- Install Windows Vicinae extensions: `make install-vicinae-extensions-windows` (WSL) or `python utils\install-vicinae-extensions.py` (PowerShell)
 - Sync local dotfiles back into this repo: `make copy-local`
 - Test sync and migration behavior: `make test-dotfiles`
 - Clean `.DS_Store` files: `make clean-dsstore`

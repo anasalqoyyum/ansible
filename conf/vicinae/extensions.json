@@ -1,0 +1,38 @@
+{
+  "store": {
+    "shared": [
+      "@gebeto/store.raycast.translate",
+      "@josephschmitt/store.raycast.gif-search"
+    ],
+    "macos": [
+      "@thomaslombart/store.raycast.apple-reminders",
+      "@nhojb/store.raycast.brew",
+      "@mooxl/store.raycast.coffee",
+      "@thomas/store.raycast.color-picker"
+    ],
+    "windows": [
+      "@mooxl/store.raycast.coffee",
+      "@thomas/store.raycast.color-picker"
+    ],
+    "linux": [
+      "@rastsislaux/store.vicinae.pulseaudio",
+      "@manuelcontrera/store.vicinae.color-picker",
+      "@nino-mau/store.vicinae.hypr",
+      "@sovereign/store.vicinae.hypr-keybinds",
+      "@fredrikmwold/store.vicinae.hyprland-monitors",
+      "@adityazxxx/store.vicinae.helium",
+      "@fredrikmwold/store.vicinae.mise",
+      "@c4n4m1/store.vicinae.zoxide-recent-directories"
+    ]
+  },
+  "git": [
+    {
+      "id": "vicinae-screenshot",
+      "repo": "https://github.com/anasalqoyyum/vicinae-screenshot.git",
+      "ref": "main",
+      "platforms": ["macos", "linux", "windows"],
+      "build_helper": "scripts/build-helper.mjs",
+      "helper_binary": "assets/bin/screenshots-helper"
+    }
+  ]
+}

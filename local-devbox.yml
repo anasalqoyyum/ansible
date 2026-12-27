@@ -92,6 +92,10 @@
       ansible.builtin.import_tasks: tasks/devbox-apps.yml
       tags: [devbox, devbox-apps, install]
 
+    - name: Install Vicinae extensions
+      ansible.builtin.import_tasks: tasks/vicinae-extensions.yml
+      tags: [devbox, devbox-apps, install, hyprland, vicinae, vicinae-extensions]
+
     - name: Install graphical OpenVPN and WireGuard clients
       ansible.builtin.import_tasks: tasks/devbox-vpn.yml
       tags: [devbox, devbox-apps, install, vpn]

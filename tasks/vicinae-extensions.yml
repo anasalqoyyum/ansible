@@ -1,0 +1,41 @@
+- name: Install Vicinae extensions
+  tags:
+    - install
+    - vicinae
+    - vicinae-extensions
+  block:
+    - name: Install Tesseract OCR for Linux screenshot extension
+      become: true
+      ansible.builtin.apt:
+        name:
+          - tesseract-ocr
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Install OS-appropriate Vicinae extensions
+      ansible.builtin.command:
+        argv: >-
+          {{
+            [
+              'python3',
+              playbook_dir ~ '/utils/install-vicinae-extensions.py',
+              '--platform',
+              'macos' if ansible_facts['system'] == 'Darwin' else 'linux',
+              '--config-dir',
+              playbook_dir ~ '/dotfiles/vicinae/.config/vicinae',
+              '--manifest',
+              playbook_dir ~ '/conf/vicinae/extensions.json',
+            ]
+            + (['--update'] if (vicinae_extensions_update | default(false) | bool) else [])
+            + (['--check'] if ansible_check_mode else [])
+          }}
+      environment:
+        PATH: "{{ lookup('env', 'HOME') }}/.local/share/mise/shims:{{ lookup('env', 'HOME') }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+      register: vicinae_extensions_install
+      check_mode: false
+      changed_when: >-
+        (vicinae_extensions_install.stdout_lines | default([])
+         | select('match', '^(INSTALLED|UPDATED|WOULD_INSTALL|WOULD_UPDATE) ')
+         | list | length) > 0

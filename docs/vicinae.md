@@ -20,6 +20,7 @@ Managed files in `dotfiles/vicinae/`:
 Sync helpers run from WSL in this repository:
 
 - Push dotfiles from this repository to Windows: `make sync-dotfiles-windows`
+- Install Windows Vicinae extensions from WSL: `make install-vicinae-extensions-windows` (pass `VICINAE_EXTENSIONS_FLAGS=--update` to refresh installed store extensions), or natively in Windows PowerShell with `python utils\install-vicinae-extensions.py`
 - Pull Windows Vicinae settings, shared config, shortcuts, and scripts back into this repository: `make sync-vicinae-windows`
 - Apply dotfiles on macOS: `make sync-dotfiles-macos`
 - Apply dotfiles on Linux: `make sync-dotfiles-linux`
@@ -36,9 +37,15 @@ Neither helper copies `vicinae.db`, clipboard history, or secret extension prefe
 
 ## Extensions by machine
 
-### Shared across all three machines
+`tasks/vicinae-extensions.yml` runs `utils/install-vicinae-extensions.py` to install OS-appropriate extensions on macOS (`local-macos.yml`) and the Ubuntu devbox (`local-devbox.yml`). On Windows, run `make install-vicinae-extensions-windows` from WSL, or run `python utils\install-vicinae-extensions.py` directly in PowerShell.
 
-Install from the Raycast Store inside Vicinae (or use Vicinae's native store where noted):
+The installer reads store extensions referenced in `shared.json` and the OS settings file (`settings.macos.json`, `settings.linux.json`, or `settings.win.json`), merges additional OS-specific store extensions and custom git extensions from `conf/vicinae/extensions.json`, and extracts or builds them into Vicinae's local extensions directory.
+
+- Run only extension installation on macOS: `ansible-playbook local-macos.yml --tags vicinae-extensions`
+- Run Vicinae and extension installation on the Ubuntu devbox: `ansible-playbook local-devbox.yml --tags vicinae --ask-become-pass`
+- Force checking for store extension updates: pass `-e vicinae_extensions_update=true` to Ansible, or `VICINAE_EXTENSIONS_FLAGS=--update` to `make install-vicinae-extensions-windows`
+
+### Shared across all three machines
 
 - Bitwarden: `jomifepe/bitwarden` (uses `bw` CLI) or native Vicinae `bitwarden` (uses `rbw` CLI). `shared.json` sets `serverUrl` to `https://vault.anasalqoyyum.dev/` and `fetchFavicons` to `true`.
 - GitHub: `thomaslombart/github` (or native Vicinae `github`). `shared.json` disables `create-branch`, `create-repository`, `my-discussions`, and `search-discussions`.
@@ -47,6 +54,7 @@ Install from the Raycast Store inside Vicinae (or use Vicinae's native store whe
 - Google Translate: `gebeto/translate`.
 - GIF Search: `josephschmitt/gif-search`.
 - Raindrop.io: `lardissone/raindrop-io`.
+- Screenshots (local OCR): `anasalqoyyum/vicinae-screenshot` (built from `https://github.com/anasalqoyyum/vicinae-screenshot`; compiles the Apple Vision Swift helper on macOS, installs `tesseract-ocr` on Linux, and uses built-in PowerShell WinRT OCR on Windows).
 
 ### Windows
 

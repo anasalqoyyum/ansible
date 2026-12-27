@@ -58,6 +58,9 @@
     - name: Install mise tools
       ansible.builtin.import_tasks: tasks/mise-tools-setup.yml
 
+    - name: Install Vicinae extensions
+      ansible.builtin.import_tasks: tasks/vicinae-extensions.yml
+
     - name: Install AI tools
       ansible.builtin.import_tasks: tasks/ai-tools.yml
 

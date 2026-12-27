@@ -10,7 +10,7 @@ ZED_DOTFILES_DIR := ./dotfiles/zed/.config/zed
 VICINAE_WINDOWS_DIR ?= $(WINDOWS_HOME)/AppData/Local/vicinae
 VICINAE_DOTFILES_DIR := ./dotfiles/vicinae
 
-.PHONY: setup-devbox test-linux-setup test-devbox test-tool-upgrades check-devbox validate-devbox ssh-devbox-vault test-dotfiles copy-local sync-dotfiles-linux sync-dotfiles-macos sync-dotfiles-windows sync-zed-windows sync-vicinae-windows clean-dsstore bootstrap-collections syntax-check lint check-linux check-macos validate validate-linux validate-macos ssh-linux-vault ssh-macos-vault ssh-linux-vault-file ssh-macos-vault-file
+.PHONY: setup-devbox test-linux-setup test-devbox test-tool-upgrades check-devbox validate-devbox ssh-devbox-vault test-dotfiles test-vicinae-extensions copy-local sync-dotfiles-linux sync-dotfiles-macos sync-dotfiles-windows sync-zed-windows sync-vicinae-windows install-vicinae-extensions-windows clean-dsstore bootstrap-collections syntax-check lint check-linux check-macos validate validate-linux validate-macos ssh-linux-vault ssh-macos-vault ssh-linux-vault-file ssh-macos-vault-file
 
 VAULT_PASSWORD_FILE ?= .vault_pass
 
@@ -41,6 +41,9 @@ test-tool-upgrades:
 test-dotfiles:
 	uv run --no-project --with pyyaml python -B -m unittest discover -s tests -p 'test_dotfiles.py' -v
 
+test-vicinae-extensions:
+	uv run --no-project --with pyyaml python -B -m unittest discover -s tests -p 'test_vicinae_extensions.py' -v
+
 bootstrap-collections:
 	ansible-galaxy collection install -r requirements.yml
 
@@ -62,7 +65,7 @@ check-devbox:
 	. ./utils/use-classic-sudo.sh; \
 	ansible-playbook local-devbox.yml --check --diff --skip-tags "ssh" --ask-become-pass
 
-validate-devbox: validate test-dotfiles test-devbox test-tool-upgrades check-devbox
+validate-devbox: validate test-dotfiles test-vicinae-extensions test-devbox test-tool-upgrades check-devbox
 
 ssh-devbox-vault:
 	ansible-playbook local-devbox.yml --tags "ssh" --ask-vault-pass
@@ -71,7 +74,7 @@ validate: bootstrap-collections syntax-check lint
 
 validate-linux: validate test-linux-setup check-linux
 
-validate-macos: validate check-macos
+validate-macos: validate test-vicinae-extensions check-macos
 
 ssh-linux-vault:
 	ansible-playbook local-linux.yml --tags "ssh" --ask-vault-pass
@@ -130,6 +133,23 @@ sync-vicinae-windows:
 	if [ -d "$(VICINAE_WINDOWS_DIR)/data/scripts" ]; then \
 		rsync -a --no-specials "$(VICINAE_WINDOWS_DIR)/data/scripts/" "$(VICINAE_DOTFILES_DIR)/.local/share/vicinae/scripts/"; \
 	fi
+
+install-vicinae-extensions-windows:
+	@if [ -z "$(WINDOWS_USER)" ]; then \
+		echo "Could not detect the Windows user. Set WINDOWS_USER, for example:" >&2; \
+		echo "  WINDOWS_USER=doubl make install-vicinae-extensions-windows" >&2; \
+		exit 1; \
+	fi
+	@if [ ! -d "$(WINDOWS_HOME)" ]; then \
+		echo "Windows home directory does not exist: $(WINDOWS_HOME)" >&2; \
+		echo "Set WINDOWS_USER if detection picked the wrong account." >&2; \
+		exit 1; \
+	fi
+	PATH="$(HOME_DIR)/.local/share/mise/shims:$(HOME_DIR)/.local/bin:$$PATH" \
+		python3 ./utils/install-vicinae-extensions.py \
+		--platform windows \
+		--extensions-dir "$(VICINAE_WINDOWS_DIR)/data/extensions" \
+		$(VICINAE_EXTENSIONS_FLAGS)
 
 # Target: remove all .DS_Store files recursively
 clean-dsstore:
