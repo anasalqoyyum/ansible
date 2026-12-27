@@ -7,6 +7,7 @@ vim.g.lazyvim_prettier_needs_config = true -- need this due to biome support par
 vim.g.lazyvim_eslint_auto_format = false -- kinda not needed since already explicitly disabled
 vim.g.lazyvim_picker = "snacks"
 vim.g.lazyvim_python_lsp = "basedpyright" -- Set to "basedpyright" to use basedpyright instead of pyright.
+vim.g.lazyvim_lua_lsp = "emmylua_ls" -- Set to "emmylua_ls" to use emmylua_ls instead of lua_ls.
 vim.g.lazyvim_rust_diagnostics = "bacon-ls" -- Set to "bacon-ls" to use bacon-ls instead of rust-analyzer.
 vim.g.auto_pairs = "blink" -- set to "mini" or "blink"
 vim.g.typescript_lsp = "tsc" -- set to "vtsls" or "ts_ls" or "typescript-tools"

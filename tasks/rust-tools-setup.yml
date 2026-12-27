@@ -23,6 +23,7 @@
   args:
     executable: /bin/bash
     chdir: "{{ ansible_facts['env']['HOME'] }}"
+  when: ansible_facts['system'] != "Darwin"
   tags:
     - install
     - rust

@@ -14,6 +14,7 @@
       - zoxide
       - bat
       - fd
+      - eza
       - tmux
       - ripgrep
       # - docker

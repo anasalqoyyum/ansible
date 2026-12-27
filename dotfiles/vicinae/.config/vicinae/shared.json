@@ -25,6 +25,9 @@
     "shortcuts:sct_bing"
   ],
   "providers": {
+    "screenshots": {
+      "enabled": false
+    },
     "clipboard": {
       "entrypoints": {
         "history": {

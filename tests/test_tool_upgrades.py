@@ -93,7 +93,7 @@ class ToolUpgradeTest(unittest.TestCase):
             task.pop("become", None)
         return tasks
 
-    def play(self, tasks, tags=None, check=False):
+    def play(self, tasks, tags=None, check=False, facts=None):
         path = self.root / "test.yml"
         path.write_text(
             yaml.safe_dump(
@@ -107,7 +107,8 @@ class ToolUpgradeTest(unittest.TestCase):
                                 "env": {
                                     "HOME": str(self.home),
                                     "PATH": self.env["PATH"],
-                                }
+                                },
+                                **(facts or {}),
                             }
                         },
                         "tasks": tasks,
@@ -377,16 +378,32 @@ chmod +x "$HOME/.cargo/bin/$name"
         ]
         for version in ["1.0.0", "2.0.0"]:
             (self.home / "available-rust").write_text(version)
-            self.play(tasks)
+            self.play(tasks, facts={"system": "Linux"})
             self.assertEqual(
                 [self.version(cargo_bin / name) for name in names],
                 [version] * len(names),
             )
         (self.home / "available-rust").write_text("3.0.0")
-        self.play(tasks, check=True)
+        self.play(tasks, check=True, facts={"system": "Linux"})
         self.assertEqual(
             [self.version(cargo_bin / name) for name in names], ["2.0.0"] * len(names)
         )
+
+    def test_macos_installs_eza_with_homebrew(self):
+        formulae = []
+        for task in self.tasks("core-brew-setup.yml"):
+            module = task.get("community.general.homebrew", {})
+            formulae.extend(module.get("name", []))
+        self.assertIn("eza", formulae)
+
+        eza_task = next(
+            task
+            for task in self.tasks("rust-tools-setup.yml")
+            if task.get("name") == "Install eza"
+        )
+        output = self.play([eza_task], facts={"system": "Darwin"})
+        self.assertRegex(output, r"skipped=1")
+        self.assertFalse((self.home / ".cargo/bin/eza").exists())
 
     def test_homebrew_upgrades_keep_adoption_out_of_upgrade_options(self):
         tasks = self.tasks("core-brew-setup.yml")
