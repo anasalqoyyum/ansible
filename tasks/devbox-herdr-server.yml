@@ -1,0 +1,58 @@
+- name: Configure the Herdr main session user service
+  vars:
+    devbox_herdr_bin: "{{ ansible_facts['user_dir'] }}/.local/bin/herdr"
+    devbox_herdr_unit_dir: "{{ ansible_facts['user_dir'] }}/.config/systemd/user"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ ansible_facts['user_uid'] }}/bus"
+  block:
+    - name: Create the user systemd directory for Herdr
+      ansible.builtin.file:
+        path: "{{ devbox_herdr_unit_dir }}"
+        state: directory
+        mode: "0700"
+      register: devbox_herdr_unit_directory
+
+    - name: Install the Herdr main session user service
+      ansible.builtin.template:
+        src: devbox/herdr.service.j2
+        dest: "{{ devbox_herdr_unit_dir }}/herdr.service"
+        mode: "0644"
+      register: devbox_herdr_unit
+      when: not ansible_check_mode or not devbox_herdr_unit_directory.changed
+
+    - name: Enable user lingering so Herdr starts at boot
+      become: true
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, "{{ ansible_facts['user_id'] }}"]
+        creates: "/var/lib/systemd/linger/{{ ansible_facts['user_id'] }}"
+
+    - name: Read the Herdr user service state
+      ansible.builtin.command:
+        argv: [systemctl, --user, show, herdr.service, --property=ActiveState, --value]
+      register: devbox_herdr_service_state
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Check whether a Herdr main server is already running
+      ansible.builtin.command:
+        argv: ["{{ devbox_herdr_bin }}", --session, main, status, server]
+      register: devbox_herdr_status
+      changed_when: false
+      failed_when: false
+      when:
+        - not ansible_check_mode
+        - devbox_herdr_service_state.stdout | trim != 'active'
+
+    - name: Enable the Herdr main session user service
+      ansible.builtin.systemd_service:
+        name: herdr.service
+        scope: user
+        daemon_reload: "{{ devbox_herdr_unit.changed }}"
+        enabled: true
+        state: "{{ omit if devbox_herdr_external_server else 'started' }}"
+      vars:
+        devbox_herdr_external_server: >-
+          {{ devbox_herdr_service_state.stdout | trim != 'active' and
+             'status: running' in (devbox_herdr_status.stdout_lines | default([])) }}
+      when: not ansible_check_mode

@@ -18,6 +18,16 @@ right_format = """
 $python\
 $cmd_duration"""
 
+[username]
+style_user = "yellow"
+style_root = "red"
+format = "[$user]($style)"
+
+[hostname]
+ssh_only = true
+style = "yellow"
+format = "[@$hostname]($style) "
+
 [directory]
 style = "blue"
 truncate_to_repo = false

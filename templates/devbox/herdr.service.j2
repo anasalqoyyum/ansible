@@ -1,0 +1,16 @@
+[Unit]
+Description=Herdr persistent main session server
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h
+Environment="PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+UnsetEnvironment=SSH_CLIENT SSH_CONNECTION SSH_TTY
+ExecStart=%h/.local/bin/herdr --session main server
+KillMode=mixed
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

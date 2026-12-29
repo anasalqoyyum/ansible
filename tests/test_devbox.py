@@ -1746,6 +1746,116 @@ esac
         self.assertEqual(child_env(HERDR_ENV=""), "unset")
         self.assertEqual(child_env(), "unset")
 
+    def test_herdr_server_unit_strips_ssh_env_and_respects_external_server(self):
+        play = yaml.safe_load((REPO / "local-devbox.yml").read_text())[0]
+        imports = [t["ansible.builtin.import_tasks"] for t in play["tasks"]]
+        self.assertIn("tasks/devbox-herdr-server.yml", imports)
+        self.assertGreater(
+            imports.index("tasks/devbox-herdr-server.yml"),
+            imports.index("tasks/herdr-plugins.yml"),
+        )
+
+        (self.root / "templates").symlink_to(REPO / "templates")
+        commands = self.root / "bin"
+        commands.mkdir()
+        herdr_bin = self.home / ".local/bin/herdr"
+        herdr_bin.parent.mkdir(parents=True)
+        state_file = self.root / "service-state"
+        enabled_file = self.root / "service-enabled"
+        herdr_status_file = self.root / "herdr-status"
+        calls_file = self.root / "systemctl-calls"
+        linger_marker = self.root / "linger-enabled"
+
+        herdr_bin.write_text(
+            "#!/bin/sh\nset -eu\n"
+            'test "$*" = "--session main status server"\n'
+            f'cat "{herdr_status_file}"\n'
+        )
+        herdr_bin.chmod(0o755)
+
+        loginctl = commands / "loginctl"
+        loginctl.write_text(
+            f'#!/bin/sh\nset -eu\nprintf "%s\\n" "$*" > "{linger_marker}"\n'
+        )
+        loginctl.chmod(0o755)
+
+        systemctl = commands / "systemctl"
+        systemctl.write_text(
+            "#!/bin/sh\nset -eu\n"
+            f'printf "%s\\n" "$*" >> "{calls_file}"\n'
+            'if [ "$1" = "--user" ]; then shift; fi\n'
+            'case "$1" in\n'
+            "  show)\n"
+            '    if [ "${4:-}" = "--value" ]; then\n'
+            f'      cat "{state_file}"\n'
+            "    else\n"
+            f'      state=$(cat "{state_file}")\n'
+            f'      enabled=$(cat "{enabled_file}")\n'
+            '      printf "LoadState=loaded\\nActiveState=%s\\nUnitFileState=%s\\n" "$state" "$enabled"\n'
+            "    fi\n"
+            "    ;;\n"
+            "  is-enabled)\n"
+            f'    enabled=$(cat "{enabled_file}")\n'
+            '    printf "%s\\n" "$enabled"\n'
+            '    [ "$enabled" = "enabled" ]\n'
+            "    ;;\n"
+            "  enable)\n"
+            f'    printf "enabled\\n" > "{enabled_file}"\n'
+            "    ;;\n"
+            "  start)\n"
+            f'    printf "active\\n" > "{state_file}"\n'
+            "    ;;\n"
+            "  daemon-reload)\n"
+            "    ;;\n"
+            "  *)\n"
+            '    echo "unexpected systemctl args: $*" >&2\n'
+            "    exit 1\n"
+            "    ;;\n"
+            "esac\n"
+        )
+        systemctl.chmod(0o755)
+        self.env["PATH"] = f"{commands}:{self.env['PATH']}"
+
+        tasks = self.tasks("devbox-herdr-server.yml")
+        for task in tasks[0]["block"]:
+            task.pop("become", None)
+            if task["name"] == "Enable user lingering so Herdr starts at boot":
+                task["ansible.builtin.command"]["creates"] = str(linger_marker)
+
+        variables = {
+            "ansible_facts": {
+                "user_dir": str(self.home),
+                "user_id": "devbox-test",
+                "user_uid": os.getuid(),
+            },
+        }
+
+        state_file.write_text("inactive\n")
+        enabled_file.write_text("disabled\n")
+        herdr_status_file.write_text("status: running\n")
+
+        self.play(tasks, variables, check=True)
+        unit_file = self.home / ".config/systemd/user/herdr.service"
+        self.assertFalse(unit_file.exists())
+
+        self.play(tasks, variables)
+        unit_text = unit_file.read_text()
+        self.assertIn("UnsetEnvironment=SSH_CLIENT SSH_CONNECTION SSH_TTY", unit_text)
+        self.assertIn("ExecStart=%h/.local/bin/herdr --session main server", unit_text)
+        self.assertIn("KillMode=mixed", unit_text)
+        self.assertTrue(linger_marker.exists())
+        self.assertEqual(enabled_file.read_text().strip(), "enabled")
+        self.assertEqual(state_file.read_text().strip(), "inactive")
+        self.assertNotIn("start herdr.service", calls_file.read_text())
+
+        calls_file.unlink()
+        herdr_status_file.write_text("status: not running\n")
+        self.play(tasks, variables)
+        self.assertEqual(state_file.read_text().strip(), "active")
+        self.assertIn("start herdr.service", calls_file.read_text())
+
+        self.assert_no_changes(self.play(tasks, variables))
+
 
 class ScreenshotTest(unittest.TestCase):
     def test_shortcut_starts_interactive_capture_in_the_configured_pictures_directory(self):

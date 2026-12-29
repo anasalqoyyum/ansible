@@ -72,6 +72,10 @@
     - name: Install Herdr plugins
       ansible.builtin.import_tasks: tasks/herdr-plugins.yml
 
+    - name: Run Herdr main session as a background user service
+      ansible.builtin.import_tasks: tasks/devbox-herdr-server.yml
+      tags: [devbox, devbox-recovery, herdr, herdr-server]
+
     - name: Install mise tools
       ansible.builtin.import_tasks: tasks/mise-tools-setup.yml
 
