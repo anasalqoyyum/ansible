@@ -51,6 +51,7 @@ name = "EasyCLIProxyAPI"
 base_url = "http://127.0.0.1:8317/v1"
 wire_api = "responses"
 supports_websockets = true
+supports_standalone_web_search = true
 capabilities.remote_compaction = "v2"
 # env_key = "CPA_PROXY_API_KEY"
 # experimental_bearer_token = "CPA_PROXY_API_KEY"
