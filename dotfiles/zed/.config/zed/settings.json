@@ -148,6 +148,10 @@
       "enabled": true
     }
   },
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  },
   "edit_predictions": {
     "allow_data_collection": "no",
     "provider": "copilot"

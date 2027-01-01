@@ -26,7 +26,6 @@ hooks = true
 unified_exec = true
 context_management.experimental_mode = true
 prevent_idle_sleep = true
-analytics_plan_history = true
 api_key_model_discovery = true # Required for model discovery in the CLIProxyAPI provider
 # wsl_remote_connections = true # Enable only for Windows ChatGPT app
 
