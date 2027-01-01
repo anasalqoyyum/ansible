@@ -59,6 +59,17 @@
       changed_when: devbox_t3code_version.stdout != devbox_t3code_previous.stdout | default('')
       when: not ansible_check_mode
 
+    - name: Configure the T3 browser sandbox, libraries and fonts
+      become: true
+      ansible.builtin.command:
+        argv: ["{{ devbox_t3code_bin }}/t3", browser, setup, --base-dir, "{{ devbox_t3code_home }}"]
+      register: devbox_t3code_browser
+      changed_when: >-
+        'Wrote and loaded' in devbox_t3code_browser.stdout or
+        'Installed the browser' in devbox_t3code_browser.stdout
+      when: not ansible_check_mode
+      tags: [t3code-browser]
+
     - name: Set initial listener options and preserve existing service settings
       ansible.builtin.copy:
         dest: "{{ devbox_t3code_home }}/service.env"

@@ -585,6 +585,38 @@ GNOME Keyring for their own sign-in can use the
 [optional passwordless Login keyring](#optional-passwordless-login-keyring).
 See the [upstream background service guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/background-service.md).
 
+### T3 Code browser on Ubuntu
+
+The devbox playbook runs T3's browser setup after installing or updating
+the standalone server CLI. On a machine that already has the CLI, you can
+repair the browser without updating or restarting the server.
+
+```bash
+ansible-playbook local-devbox.yml --tags t3code-browser --ask-become-pass
+```
+
+To run the same setup manually, use the development user's shell so
+`$HOME` expands before sudo runs.
+
+```bash
+sudo "$HOME/.local/bin/t3" browser setup --base-dir "$HOME/.t3"
+```
+
+The desktop AppImage profile covers Electron. The server launches a separate
+headless Chrome. T3 installs missing browser libraries and fonts and loads
+`/etc/apparmor.d/t3-chrome-headless-shell` to allow Chrome to create user
+namespaces. AppArmor reloads the profile at boot. Its path pattern matches
+any `**/tools/chrome-headless-shell/*/*/chrome-headless-shell` installation
+on the host, including new Chrome versions and other users' installations.
+
+Retry the page in T3's browser. If it still fails, check that the profile
+is loaded and that AppArmor starts at boot.
+
+```bash
+sudo grep -F t3-chrome-headless-shell /sys/kernel/security/apparmor/profiles
+systemctl is-enabled apparmor
+```
+
 ### Optional T3 Code access from the LAN
 
 For direct access on a trusted LAN, pass `-e devbox_t3code_initial_lan=true`
