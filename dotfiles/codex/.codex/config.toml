@@ -18,7 +18,7 @@ enabled = false
 enabled = false
 
 [mcp_servers.doop]
-url = "https://en.pipefish-sirius.ts.net:8443/mcp"
+url = "https://pen.anasalqoyyum.dev/mcp"
 
 [features]
 default_mode_request_user_input = true
