@@ -59,6 +59,8 @@ dust = "latest"
 "aqua:blacknon/hwatch" = "latest"
 glab = "latest"
 cargo-binstall = { version = "latest", os = ["windows"] }
+cloudflare-cf = "latest"
+cloudflared = "latest"
 
 [settings]
 python.uv_venv_auto = true
