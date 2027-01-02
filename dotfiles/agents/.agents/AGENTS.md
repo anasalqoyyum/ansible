@@ -122,3 +122,7 @@ Before editing a file changed since you inspected it, re-read it and preserve it
 ### Windows paths provided in WSL
 
 Convert drive-letter paths to `/mnt/<lowercase-drive>/` and backslashes to forward slashes. For example, `F:\Libraries\Pictures\Screenshot.png` becomes `/mnt/f/Libraries/Pictures/Screenshot.png`.
+
+### Rex from WSL
+
+For Rex tasks from WSL, use `rex.exe` and `$REX_BLOCK`. Launch Linux programs in Rex panes with `--shell=none -- wsl.exe --cd <linux-path> --exec <command>`. This uses the default WSL distribution. Add `-d <distro>` after `wsl.exe` to select a specific one.
