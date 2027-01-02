@@ -622,6 +622,30 @@ class DotfilesTest(unittest.TestCase):
             self.assertFalse((output / "pi/.pi/agent" / relative).exists(), relative)
         self.assertTrue((output / "pi/.pi/agent/settings.json").exists())
 
+    def test_sync_rex_windows_imports_only_init_lua(self):
+        source = self.root / "Windows home/AppData/Roaming/rex"
+        target = self.source / "rex/.config/rex"
+        self.write(source / "init.lua", "first\n")
+        self.write(source / "state.json", "local state\n")
+        argv = [
+            "make",
+            "-f",
+            REPO / "Makefile",
+            "sync-rex-windows",
+            "WINDOWS_USER=fixture",
+            f"WINDOWS_HOME={self.root / 'Windows home'}",
+        ]
+        self.run_command(argv, cwd=self.source.parent)
+        self.assertEqual((target / "init.lua").read_text(), "first\n")
+        self.assertFalse((target / "state.json").exists())
+        self.write(source / "init.lua", "updated\n")
+        self.run_command(argv, cwd=self.source.parent)
+        self.assertEqual((target / "init.lua").read_text(), "updated\n")
+        (source / "init.lua").unlink()
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_command(argv, cwd=self.source.parent)
+        self.assertEqual((target / "init.lua").read_text(), "updated\n")
+
     def test_windows_copy_preserves_runtime_state_on_first_and_repeat_sync(self):
         windows_home = self.root / "windows-home"
         target = windows_home / ".pi"
@@ -681,6 +705,9 @@ class DotfilesTest(unittest.TestCase):
             "mise/.config/mise/config.toml",
             "nvim/.config/nvim/init.lua",
             "herdr/.config/herdr/config.toml",
+            "rex/.config/rex/init.lua",
+            "ghostty/.config/ghostty/themes/savy-dark",
+            "ghostty/.config/ghostty/themes/tokyonight_night",
             "opencode/.config/opencode/opencode.json",
             "starship/.config/starship.toml",
             "zed/.config/zed/settings.json",
@@ -708,11 +735,21 @@ class DotfilesTest(unittest.TestCase):
             self.write(target / "local/SKILL.md", "local skill\n")
         cloud = targets[1] / "synced/cloud-skill/SKILL.md"
         self.write(cloud, "cloud skill\n")
+        rex = windows_home / "AppData/Roaming/rex"
+        self.write(rex / "init.lua", "old shortcuts\n")
+        self.write(rex / "local.lua", "local settings\n")
         t3_userdata = windows_home / ".t3/userdata"
         self.write(t3_userdata / "settings.json", '{"environmentIcon": "tower"}')
 
         argv = ["bash", script]
         self.run_command(argv)
+        self.assertEqual(
+            (rex / "init.lua").read_text(), "config fixture\n"
+        )
+        self.assertEqual((rex / "local.lua").read_text(), "local settings\n")
+        for name in ("savy-dark", "tokyonight_night"):
+            theme = windows_home / ".config/ghostty/themes" / name
+            self.assertEqual(theme.read_text(), "config fixture\n")
         self.assertEqual(
             json.loads((t3_userdata / "settings.json").read_text()),
             {"environmentIcon": "tower", "branchNamingMode": "semantic"},

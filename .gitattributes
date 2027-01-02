@@ -1,1 +1,2 @@
 *.code-profile binary
+utils/sync-dotfiles-to-windows.sh text eol=lf

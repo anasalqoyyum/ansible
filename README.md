@@ -152,12 +152,38 @@ If the key source path does not exist, the SSH key copy step is skipped with a w
 - Apply dotfiles on Linux: `make sync-dotfiles-linux`
 - Apply dotfiles on macOS: `make sync-dotfiles-macos`
 - Copy dotfiles to Windows: `make sync-dotfiles-windows`
+- Sync Rex shortcuts back from Windows with `make sync-rex-windows` in WSL.
 - Sync Zed config back from Windows: `make sync-zed-windows`
 - Sync Vicinae config, shortcuts, and scripts back from Windows: `make sync-vicinae-windows`
 - Install Windows Vicinae extensions: `make install-vicinae-extensions-windows` (WSL) or `python utils\install-vicinae-extensions.py` (PowerShell)
 - Sync local dotfiles back into this repo: `make copy-local`
 - Test sync and migration behavior: `make test-dotfiles`
 - Clean `.DS_Store` files: `make clean-dsstore`
+
+### Rex
+
+Edit `dotfiles/rex/.config/rex/init.lua` and run the sync target for each machine.
+Stow links it at `~/.config/rex/init.lua` on Linux and macOS. Windows sync
+copies it to `%APPDATA%\rex\init.lua`. Run `rex config check` and then
+`rex config reload` on the host. Client settings stay local.
+
+After editing `%APPDATA%\rex\init.lua` on Windows, run `make sync-rex-windows`
+from this checkout in WSL. It replaces only `dotfiles/rex/.config/rex/init.lua`.
+Review any local edits to that file first. The target leaves themes and client
+settings alone. Set `WINDOWS_USER` if automatic detection fails.
+
+On Windows, Ctrl+Shift+1 opens WSL and Ctrl+Shift+2 opens PowerShell 7.
+Install PowerShell 7 so `pwsh.exe` is on PATH. On each Windows client,
+set Settings > Shells > Startup Command to `wsl` to open WSL by default.
+Linux and macOS keep their usual shell and shortcuts.
+
+Press Ctrl+A, then C to open a tab or 1 through 9 to select a tab.
+Press Ctrl+A twice to send Ctrl+A to the terminal. Shift+R after the prefix
+starts resize mode. Use H, J, K, L or the arrow keys, then Esc to finish.
+
+In Rex, use Import Theme File to import `tokyonight_night` and `savy-dark`
+from `~/.config/ghostty/themes/` on each client. Select `savy-dark` as the
+dark palette. Import again after changing a palette.
 
 See [docs/vicinae.md](docs/vicinae.md) for cross-machine Vicinae setup, extensions, and manual steps.
 

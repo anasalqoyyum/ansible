@@ -5,12 +5,14 @@ DOTFILES_EXCLUDES := ./dotfiles/.sync-exclude
 DETECTED_WINDOWS_USER := $(shell if command -v cmd.exe >/dev/null 2>&1; then cmd.exe /c 'echo %USERNAME%' 2>/dev/null | tr -d '\r' | tail -n 1; fi)
 WINDOWS_USER := $(or $(WINDOWS_USER),$(DETECTED_WINDOWS_USER))
 WINDOWS_HOME := /mnt/c/Users/$(WINDOWS_USER)
+REX_WINDOWS_DIR ?= $(WINDOWS_HOME)/AppData/Roaming/rex
+REX_DOTFILES_DIR := ./dotfiles/rex/.config/rex
 ZED_WINDOWS_DIR ?= $(WINDOWS_HOME)/AppData/Roaming/Zed
 ZED_DOTFILES_DIR := ./dotfiles/zed/.config/zed
 VICINAE_WINDOWS_DIR ?= $(WINDOWS_HOME)/AppData/Local/vicinae
 VICINAE_DOTFILES_DIR := ./dotfiles/vicinae
 
-.PHONY: setup-devbox test-linux-setup test-devbox test-tool-upgrades check-devbox validate-devbox ssh-devbox-vault test-dotfiles test-vicinae-extensions copy-local sync-dotfiles-linux sync-dotfiles-macos sync-dotfiles-windows sync-zed-windows sync-vicinae-windows install-vicinae-extensions-windows clean-dsstore bootstrap-collections syntax-check lint check-linux check-macos validate validate-linux validate-macos ssh-linux-vault ssh-macos-vault ssh-linux-vault-file ssh-macos-vault-file
+.PHONY: setup-devbox test-linux-setup test-devbox test-tool-upgrades check-devbox validate-devbox ssh-devbox-vault test-dotfiles test-vicinae-extensions copy-local sync-dotfiles-linux sync-dotfiles-macos sync-dotfiles-windows sync-rex-windows sync-zed-windows sync-vicinae-windows install-vicinae-extensions-windows clean-dsstore bootstrap-collections syntax-check lint check-linux check-macos validate validate-linux validate-macos ssh-linux-vault ssh-macos-vault ssh-linux-vault-file ssh-macos-vault-file
 
 VAULT_PASSWORD_FILE ?= .vault_pass
 
@@ -97,6 +99,14 @@ sync-dotfiles-macos:
 
 sync-dotfiles-windows:
 	./utils/sync-dotfiles-to-windows.sh
+
+sync-rex-windows:
+	@if [ -z "$(WINDOWS_USER)" ]; then \
+		echo "Could not detect the Windows user. Set WINDOWS_USER, for example:" >&2; \
+		echo "  WINDOWS_USER=doubl make sync-rex-windows" >&2; \
+		exit 1; \
+	fi
+	install -D -C -m 0644 "$(REX_WINDOWS_DIR)/init.lua" "$(REX_DOTFILES_DIR)/init.lua"
 
 sync-zed-windows:
 	@if [ -z "$(WINDOWS_USER)" ]; then \

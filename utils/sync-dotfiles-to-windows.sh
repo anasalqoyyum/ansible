@@ -154,6 +154,8 @@ python3 "$repo_root/utils/merge-t3-settings.py" \
 sync_dir "mise" "$repo_root/dotfiles/mise/.config/mise" "$windows_home/.config/mise"
 sync_dir "nvim" "$repo_root/dotfiles/nvim/.config/nvim" "$windows_home/AppData/Local/nvim"
 sync_dir "herdr" "$repo_root/dotfiles/herdr/.config/herdr" "$windows_home/.config/herdr"
+sync_dir "rex" "$repo_root/dotfiles/rex/.config/rex" "$windows_home/AppData/Roaming/rex"
+sync_dir "ghostty themes" "$repo_root/dotfiles/ghostty/.config/ghostty/themes" "$windows_home/.config/ghostty/themes"
 sync_dir "pi" "$repo_root/dotfiles/pi/.pi" "$windows_home/.pi"
 sync_dir "opencode" "$repo_root/dotfiles/opencode/.config/opencode" "$windows_home/.config/opencode"
 sync_file "starship" "$repo_root/dotfiles/starship/.config/starship.toml" "$windows_home/.config/starship/starship.toml"
