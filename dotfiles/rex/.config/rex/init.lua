@@ -19,7 +19,6 @@ rex.bind("ctrl+v", "pane.paste")
 rex.bind("ctrl+c", "pane.copy")
 
 rex.bind("ctrl+a>ctrl+a", "pane.send_key", { key = "ctrl+a" })
-rex.bind("ctrl+a>c", "client.tab.new")
 for index = 1, 9 do
     rex.bind("ctrl+a>" .. index, "client.tab.goto", { index = index })
 end
@@ -66,6 +65,9 @@ if package.config:sub(1, 1) == "\\" then
         rex.bind(key, name)
     end
 
-    bind_shell_tab("ctrl+shift+1", "new_wsl_tab", "New Tab: WSL", { "wsl.exe" })
+    bind_shell_tab("ctrl+shift+1", "new_wsl_tab", "New Tab: WSL", { "wsl.exe", "--cd", "~" })
+    rex.bind("ctrl+a>c", "new_wsl_tab")
     bind_shell_tab("ctrl+shift+2", "new_pwsh_tab", "New Tab: PowerShell 7", { "pwsh.exe", "-NoLogo" })
+else
+    rex.bind("ctrl+a>c", "client.tab.new")
 end

@@ -172,7 +172,16 @@ from this checkout in WSL. It replaces only `dotfiles/rex/.config/rex/init.lua`.
 Review any local edits to that file first. The target leaves themes and client
 settings alone. Set `WINDOWS_USER` if automatic detection fails.
 
-On Windows, Ctrl+Shift+1 opens WSL and Ctrl+Shift+2 opens PowerShell 7.
+To serve Rex over Tailscale with access limited to your own account, run
+`make enable-rex-tailscale-windows` in WSL with Rex open and Client Remote
+Control enabled. The target uses the Windows computer name as the client
+label. For a custom label, run `rex.exe client ls` and pass `REX_CLIENT=label`
+to make. Sign in on each new machine. Check `rex.exe server status` for
+the sign-in link or connection status. Normal dotfile sync leaves Tailscale
+alone and never copies the node identity.
+
+On Windows, Ctrl+Shift+1 and Ctrl+A then C open the default WSL distribution in its Linux
+home directory. Ctrl+Shift+2 opens PowerShell 7.
 Install PowerShell 7 so `pwsh.exe` is on PATH. On each Windows client,
 set Settings > Shells > Startup Command to `wsl` to open WSL by default.
 Linux and macOS keep their usual shell and shortcuts.

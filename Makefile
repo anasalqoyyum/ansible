@@ -12,7 +12,7 @@ ZED_DOTFILES_DIR := ./dotfiles/zed/.config/zed
 VICINAE_WINDOWS_DIR ?= $(WINDOWS_HOME)/AppData/Local/vicinae
 VICINAE_DOTFILES_DIR := ./dotfiles/vicinae
 
-.PHONY: setup-devbox test-linux-setup test-devbox test-tool-upgrades check-devbox validate-devbox ssh-devbox-vault test-dotfiles test-vicinae-extensions copy-local sync-dotfiles-linux sync-dotfiles-macos sync-dotfiles-windows sync-rex-windows sync-zed-windows sync-vicinae-windows install-vicinae-extensions-windows clean-dsstore bootstrap-collections syntax-check lint check-linux check-macos validate validate-linux validate-macos ssh-linux-vault ssh-macos-vault ssh-linux-vault-file ssh-macos-vault-file
+.PHONY: setup-devbox test-linux-setup test-devbox test-tool-upgrades check-devbox validate-devbox ssh-devbox-vault test-dotfiles test-vicinae-extensions copy-local sync-dotfiles-linux sync-dotfiles-macos sync-dotfiles-windows sync-rex-windows enable-rex-tailscale-windows sync-zed-windows sync-vicinae-windows install-vicinae-extensions-windows clean-dsstore bootstrap-collections syntax-check lint check-linux check-macos validate validate-linux validate-macos ssh-linux-vault ssh-macos-vault ssh-linux-vault-file ssh-macos-vault-file
 
 VAULT_PASSWORD_FILE ?= .vault_pass
 
@@ -107,6 +107,12 @@ sync-rex-windows:
 		exit 1; \
 	fi
 	install -D -C -m 0644 "$(REX_WINDOWS_DIR)/init.lua" "$(REX_DOTFILES_DIR)/init.lua"
+
+enable-rex-tailscale-windows:
+	@client="$${REX_CLIENT:-$$(cmd.exe /c 'echo %COMPUTERNAME%' | tr -d '\r' | tail -n 1)}"; \
+	test -n "$$client" || { echo "Set REX_CLIENT to the label from rex.exe client ls" >&2; exit 1; }; \
+	rex.exe -C "$$client" do client.setting.server.tailscale_owner_only value=true && \
+	rex.exe -C "$$client" do client.setting.server.tailscale_enabled value=true
 
 sync-zed-windows:
 	@if [ -z "$(WINDOWS_USER)" ]; then \
