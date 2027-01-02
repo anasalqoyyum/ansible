@@ -29,6 +29,8 @@ rex.bind("ctrl+a>shift+l", "client.tab.next")
 rex.bind("ctrl+a>shift+right", "client.tab.next")
 
 rex.bind("ctrl+a>n", "session.new")
+rex.bind("ctrl+a>shift+n", "session.new.on_host")
+rex.bind("ctrl+a>s", "client.host.switch")
 rex.bind("ctrl+a>f", "session.switch")
 rex.bind("ctrl+a>shift+k", "session.previous")
 rex.bind("ctrl+a>shift+up", "session.previous")
@@ -49,24 +51,43 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
 end
 
 if package.config:sub(1, 1) == "\\" then
+    local function open_shell_tab(options)
+        local w, err = rex.session.new_window{
+            layout = rex.layout.block{
+                flavor = "com.superlogical.terminal.shell",
+                options = options,
+            },
+        }
+        if err ~= nil then
+            error(err, 0)
+        end
+        return w
+    end
+
     local function bind_shell_tab(key, name, title, command)
         rex.action{
             name = name,
             title = title,
             run = function()
-                return rex.session.new_window{
-                    layout = rex.layout.block{
-                        flavor = "com.superlogical.terminal.shell",
-                        options = { shell = "none", command = command },
-                    },
-                }
+                return open_shell_tab({ shell = "none", command = command })
             end,
         }
         rex.bind(key, name)
     end
 
+    rex.action{
+        name = "new_tab",
+        title = "New Tab",
+        run = function(ctx)
+            if ctx.server ~= nil then
+                return open_shell_tab(nil)
+            end
+            return open_shell_tab({ shell = "none", command = { "wsl.exe", "--cd", "~" } })
+        end,
+    }
+
     bind_shell_tab("ctrl+shift+1", "new_wsl_tab", "New Tab: WSL", { "wsl.exe", "--cd", "~" })
-    rex.bind("ctrl+a>c", "new_wsl_tab")
+    rex.bind("ctrl+a>c", "new_tab")
     bind_shell_tab("ctrl+shift+2", "new_pwsh_tab", "New Tab: PowerShell 7", { "pwsh.exe", "-NoLogo" })
 else
     rex.bind("ctrl+a>c", "client.tab.new")
