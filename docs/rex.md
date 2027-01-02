@@ -1,0 +1,59 @@
+# Rex setup
+
+This guide covers syncing Rex configuration across Linux, macOS, and Windows, enabling Tailscale remote access, and configuring shells, shortcuts, and themes.
+
+## Configuration sync
+
+Edit `dotfiles/rex/.config/rex/init.lua` and run the dotfile sync target for each machine. Stow links the file to `~/.config/rex/init.lua` on Linux and macOS. Windows sync copies it to `%APPDATA%\rex\init.lua`.
+
+After syncing, validate and reload the configuration on the host:
+
+```bash
+rex config check
+rex config reload
+```
+
+Client settings stay local to each machine.
+
+### Pulling Windows edits back to the repository
+
+After editing `%APPDATA%\rex\init.lua` on Windows, run this target from the repository in WSL:
+
+```bash
+make sync-rex-windows
+```
+
+This command replaces only `dotfiles/rex/.config/rex/init.lua` and leaves themes and client settings alone. Review any local edits to that file first. Set `WINDOWS_USER` if automatic Windows user detection fails.
+
+## Tailscale remote access
+
+To serve Rex over Tailscale with access limited to your own account, open Rex on Windows with Client Remote Control enabled and run this target in WSL:
+
+```bash
+make enable-rex-tailscale-windows
+```
+
+The target uses the Windows computer name as the client label. For a custom label, list clients with `rex.exe client ls` and pass `REX_CLIENT=<label>` to `make`.
+
+Sign in on each new machine, and run `rex.exe server status` to view the sign-in link or connection status. Normal dotfile sync leaves Tailscale settings alone and never copies the node identity.
+
+## Windows shells and shortcuts
+
+On Windows:
+
+- `Ctrl+Shift+1` and `Ctrl+A`, then `C` open the default WSL distribution in its Linux home directory.
+- `Ctrl+Shift+2` opens PowerShell 7. Install PowerShell 7 so `pwsh.exe` is on `PATH`.
+- In Rex on each Windows client, open Settings, then Shells, and set Startup Command to `wsl` so WSL opens by default.
+
+Linux and macOS keep their default shell and shortcuts.
+
+## Tabs and pane resizing
+
+- `Ctrl+A`, then `C`: open a new tab.
+- `Ctrl+A`, then `1` through `9`: select a tab by number.
+- `Ctrl+A` twice: send `Ctrl+A` to the terminal.
+- `Ctrl+A`, then `Shift+R`: start resize mode. Use `H`, `J`, `K`, `L`, or the arrow keys to resize, then press `Esc` to finish.
+
+## Themes
+
+In Rex on each client, use Import Theme File to import `tokyonight_night` and `savy-dark` from `~/.config/ghostty/themes/`. Select `savy-dark` as the dark palette. Import the file again after changing a palette.
