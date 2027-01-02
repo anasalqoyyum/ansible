@@ -37,6 +37,9 @@ rex.bind("ctrl+a>shift+up", "session.previous")
 rex.bind("ctrl+a>shift+j", "session.next")
 rex.bind("ctrl+a>shift+down", "session.next")
 
+rex.unbind("ctrl+shift+m", "pane.copy_mode.enter")
+rex.bind("ctrl+a>[", "pane.copy_mode.enter")
+
 rex.bind("ctrl+a>v", "pane.split.right")
 rex.bind("ctrl+a>b", "pane.split.down")
 rex.bind("ctrl+a>shift+b", "client.sidebar.toggle")
@@ -51,7 +54,7 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
 end
 
 if package.config:sub(1, 1) == "\\" then
-    local function open_shell_tab(options)
+    local function open_shell_tab(ctx, options)
         local w, err = rex.session.new_window{
             layout = rex.layout.block{
                 flavor = "com.superlogical.terminal.shell",
@@ -61,6 +64,9 @@ if package.config:sub(1, 1) == "\\" then
         if err ~= nil then
             error(err, 0)
         end
+        if ctx.client_id then
+            rex.client.queue("session.select", { session_id = ctx.session_id, window_id = w.window_id })
+        end
         return w
     end
 
@@ -68,8 +74,8 @@ if package.config:sub(1, 1) == "\\" then
         rex.action{
             name = name,
             title = title,
-            run = function()
-                return open_shell_tab({ shell = "none", command = command })
+            run = function(ctx)
+                return open_shell_tab(ctx, { shell = "none", command = command })
             end,
         }
         rex.bind(key, name)
@@ -80,9 +86,9 @@ if package.config:sub(1, 1) == "\\" then
         title = "New Tab",
         run = function(ctx)
             if ctx.server ~= nil then
-                return open_shell_tab(nil)
+                return open_shell_tab(ctx, nil)
             end
-            return open_shell_tab({ shell = "none", command = { "wsl.exe", "--cd", "~" } })
+            return open_shell_tab(ctx, { shell = "none", command = { "wsl.exe", "--cd", "~" } })
         end,
     }
 

@@ -66,12 +66,13 @@ SSH access (`ssh://<user>@<host>`) also connects to the same personal server. Lo
 
 ## Windows shells and shortcuts
 
-On Windows:
+On Windows, each of these shortcuts opens a tab and moves keyboard focus to it.
 
 - `Ctrl+Shift+1` opens the default WSL distribution in its Linux home directory.
 - `Ctrl+A`, then `C` opens WSL on local Windows sessions and the remote server's default shell on remote hosts such as `en`.
 - `Ctrl+Shift+2` opens PowerShell 7. Install PowerShell 7 so `pwsh.exe` is on `PATH`.
-- In Rex on each Windows client, open Settings, then Shells, and set Startup Command to `wsl` so WSL opens by default.
+
+In Rex on each Windows client, open Settings, then Shells, and set Startup Command to `wsl` so WSL opens by default.
 
 Linux and macOS keep their default shell and shortcuts.
 
@@ -81,6 +82,7 @@ Linux and macOS keep their default shell and shortcuts.
 - `Ctrl+A`, then `1` through `9`: select a tab by number.
 - `Ctrl+A`, then `Shift+N`: create a new session on a chosen host (`session.new.on_host`).
 - `Ctrl+A`, then `S`: switch hosts (`client.host.switch`).
+- Press `Ctrl+A`, then `[` to enter copy mode. This replaces `Ctrl+Shift+M`.
 - `Ctrl+A` twice: send `Ctrl+A` to the terminal.
 - `Ctrl+A`, then `Shift+R`: start resize mode. Use `H`, `J`, `K`, `L`, or the arrow keys to resize, then press `Esc` to finish.
 
