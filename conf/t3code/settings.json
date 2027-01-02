@@ -7,6 +7,8 @@
     "worktreeOnDelete": true
   },
   "defaultThreadEnvMode": "worktree",
+  "defaultTheme": "astra-slate",
+  "defaultAppearance": "dark",
   "branchNamingMode": "semantic",
   "sidebarAutoSettleAfterDays": 4,
   "idleCompaction": "onReturn",

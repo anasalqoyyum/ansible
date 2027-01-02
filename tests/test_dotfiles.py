@@ -702,6 +702,7 @@ class DotfilesTest(unittest.TestCase):
             "antigravity/.gemini/antigravity-cli/settings.json",
             "antigravity/.gemini/config/mcp_config.json",
             "t3code/.t3/userdata/keybindings.json",
+            "t3code/.t3/userdata/themes/astra-slate.json",
             "mise/.config/mise/config.toml",
             "nvim/.config/nvim/init.lua",
             "herdr/.config/herdr/config.toml",
@@ -740,6 +741,7 @@ class DotfilesTest(unittest.TestCase):
         self.write(rex / "local.lua", "local settings\n")
         t3_userdata = windows_home / ".t3/userdata"
         self.write(t3_userdata / "settings.json", '{"environmentIcon": "tower"}')
+        self.write(t3_userdata / "themes/local.json", '{"name": "Local"}\n')
 
         argv = ["bash", script]
         self.run_command(argv)
@@ -756,6 +758,12 @@ class DotfilesTest(unittest.TestCase):
         )
         self.assertEqual(
             (t3_userdata / "keybindings.json").read_text(), "config fixture\n"
+        )
+        self.assertEqual(
+            (t3_userdata / "themes/astra-slate.json").read_text(), "config fixture\n"
+        )
+        self.assertEqual(
+            (t3_userdata / "themes/local.json").read_text(), '{"name": "Local"}\n'
         )
         for target in targets:
             self.assertTrue((target / stale).is_file())
@@ -982,6 +990,10 @@ class DotfilesTest(unittest.TestCase):
         (repo / "utils").mkdir()
         shutil.copy(REPO / "utils/merge-t3-settings.py", repo / "utils")
         self.write(self.source / "t3code/.t3/userdata/keybindings.json", "[]\n")
+        self.write(
+            self.source / "t3code/.t3/userdata/themes/astra-slate.json",
+            '{"name": "Astra Slate"}\n',
+        )
         shared = {
             "usageHistoryRetentionDays": 365,
             "storageCleanup": {"worktreeAfterDays": 8},
@@ -1004,6 +1016,7 @@ class DotfilesTest(unittest.TestCase):
             "favorites": [{"provider": "codex", "model": "local"}],
         }
         self.write(keybindings, "local bindings\n")
+        self.write(userdata / "themes/local.json", '{"name": "Local"}\n')
         self.write(settings, json.dumps(local, ensure_ascii=False))
         settings.chmod(0o640)
         userdata.chmod(0o700)
@@ -1042,6 +1055,15 @@ class DotfilesTest(unittest.TestCase):
         self.run_command(argv)
         self.assertTrue(keybindings.is_symlink())
         self.assertEqual(keybindings.read_text(), "[]\n")
+        self.assertFalse((userdata / "themes").is_symlink())
+        self.assertTrue((userdata / "themes/astra-slate.json").is_symlink())
+        self.assertEqual(
+            (userdata / "themes/astra-slate.json").read_text(),
+            '{"name": "Astra Slate"}\n',
+        )
+        self.assertEqual(
+            (userdata / "themes/local.json").read_text(), '{"name": "Local"}\n'
+        )
         self.assertEqual(
             [path.read_text() for path in backups.glob("t3code-keybindings-*.json")],
             ["local bindings\n"],

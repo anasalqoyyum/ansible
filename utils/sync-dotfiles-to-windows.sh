@@ -147,6 +147,7 @@ sync_file "antigravity settings" "$repo_root/dotfiles/antigravity/.gemini/antigr
 sync_dir "antigravity skills" "$skill_source" "$windows_home/.gemini/config/skills" "--exclude=/$synced_pattern"
 sync_file "antigravity mcp" "$repo_root/dotfiles/antigravity/.gemini/config/mcp_config.json" "$windows_home/.gemini/config/mcp_config.json"
 sync_file "t3code keybindings" "$repo_root/dotfiles/t3code/.t3/userdata/keybindings.json" "$windows_home/.t3/userdata/keybindings.json"
+sync_dir "t3code themes" "$repo_root/dotfiles/t3code/.t3/userdata/themes" "$windows_home/.t3/userdata/themes"
 echo "Merging t3code settings: $windows_home/.t3/userdata/settings.json"
 python3 "$repo_root/utils/merge-t3-settings.py" \
   --shared "$repo_root/conf/t3code/settings.json" \
