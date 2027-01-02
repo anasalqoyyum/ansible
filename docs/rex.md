@@ -37,6 +37,26 @@ The target uses the Windows computer name as the client label. For a custom labe
 
 Sign in on each new machine, and run `rex.exe server status` to view the sign-in link or connection status. Normal dotfile sync leaves Tailscale settings alone and never copies the node identity.
 
+## Devbox Linux server
+
+The Ubuntu devbox playbook installs Rex from the official Superlogical APT repository (using the `preview` channel by default, override with `-e rex_channel=stable`) and pins `rex` above Ubuntu's unrelated Perl `rex` package.
+
+Provision or update only the Rex server on the devbox:
+
+```bash
+ansible-playbook local-devbox.yml --tags rex-server --ask-become-pass
+```
+
+The task configures the personal `rex.service` and `rex.socket` user units with drop-ins in `~/.config/systemd/user/rex.service.d/10-devbox.conf` and `~/.config/systemd/user/rex.socket.d/10-devbox.conf`, enables user lingering, and exposes `tailnet-serve://%t/rex/serve.sock` through host Tailscale Serve on HTTPS port `7297` (keeping port `443` free for T3 Code).
+
+From Rex on Windows, add the devbox as a remote host using its Tailscale Serve URL:
+
+```text
+https://<host>.<tailnet>.ts.net:7297
+```
+
+SSH access (`ssh://<user>@<host>`) also connects to the same personal server. Local Ghostty and Herdr workflows on the devbox are unchanged.
+
 ## Windows shells and shortcuts
 
 On Windows:

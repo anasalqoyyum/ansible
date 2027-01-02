@@ -1,0 +1,188 @@
+- name: Configure the personal Rex server user service
+  vars:
+    devbox_rex_channel: "{{ rex_channel | default('preview') }}"
+    devbox_rex_tailscale_port: 7297
+    devbox_rex_runtime_dir: "/run/user/{{ ansible_facts['user_uid'] }}"
+    devbox_rex_serve_socket: "{{ devbox_rex_runtime_dir }}/rex/serve.sock"
+    devbox_rex_service_drop_in_dir: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/rex.service.d"
+    devbox_rex_socket_drop_in_dir: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/rex.socket.d"
+  environment:
+    XDG_RUNTIME_DIR: "{{ devbox_rex_runtime_dir }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path={{ devbox_rex_runtime_dir }}/bus"
+  block:
+    - name: Create the apt keyring directory for Rex
+      become: true
+      ansible.builtin.file:
+        path: /usr/share/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Install the Rex archive signing key
+      become: true
+      ansible.builtin.get_url:
+        url: https://pkgs.superlogical.com/rex/keys/rex-archive-keyring.gpg
+        dest: /usr/share/keyrings/rex-archive-keyring.gpg
+        mode: "0644"
+        force: false
+
+    - name: Configure the official Rex apt repository
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/rex.sources
+        mode: "0644"
+        content: |
+          Types: deb
+          URIs: https://pkgs.superlogical.com/rex/apt
+          Suites: {{ devbox_rex_channel }}
+          Components: main
+          Architectures: amd64
+          Signed-By: /usr/share/keyrings/rex-archive-keyring.gpg
+      register: devbox_rex_apt_source
+
+    - name: Pin the Superlogical rex package above Ubuntu's unrelated rex package
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/apt/preferences.d/rex
+        mode: "0644"
+        content: |
+          Package: rex
+          Pin: origin pkgs.superlogical.com
+          Pin-Priority: 1001
+
+          Package: rex
+          Pin: release *
+          Pin-Priority: -1
+      register: devbox_rex_apt_pin
+
+    - name: Install Rex from the Superlogical repository
+      become: true
+      ansible.builtin.apt:
+        name: rex
+        state: latest
+        update_cache: true
+        cache_valid_time: 0
+        allow_downgrade: true
+        dpkg_options: force-confdef,force-confold
+      when: not ansible_check_mode or not (devbox_rex_apt_source.changed or devbox_rex_apt_pin.changed)
+
+    - name: Create user systemd drop-in directories for Rex
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ devbox_rex_service_drop_in_dir }}"
+        - "{{ devbox_rex_socket_drop_in_dir }}"
+      register: devbox_rex_drop_in_dirs
+
+    - name: Configure the Rex user service for Tailscale Serve and devbox PATH
+      ansible.builtin.copy:
+        dest: "{{ devbox_rex_service_drop_in_dir }}/10-devbox.conf"
+        mode: "0644"
+        content: |
+          [Service]
+          Environment="PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+          UnsetEnvironment=SSH_CLIENT SSH_CONNECTION SSH_TTY
+          ExecStart=
+          ExecStart=/usr/bin/rex server run --log-format text --extra-listen tailnet-serve://%t/rex/serve.sock
+      register: devbox_rex_service_drop_in
+      when: not ansible_check_mode or not devbox_rex_drop_in_dirs.results[0].changed
+
+    - name: Configure the Rex user socket to activate on Tailscale Serve connections
+      ansible.builtin.copy:
+        dest: "{{ devbox_rex_socket_drop_in_dir }}/10-devbox.conf"
+        mode: "0644"
+        content: |
+          [Socket]
+          ListenStream=%t/rex/serve.sock
+      register: devbox_rex_socket_drop_in
+      when: not ansible_check_mode or not devbox_rex_drop_in_dirs.results[1].changed
+
+    - name: Enable user lingering so Rex starts at boot
+      become: true
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, "{{ ansible_facts['user_id'] }}"]
+        creates: "/var/lib/systemd/linger/{{ ansible_facts['user_id'] }}"
+
+    - name: Stop Rex user units when socket or service drop-ins changed
+      ansible.builtin.command:
+        argv: [systemctl, --user, stop, rex.socket, rex.service]
+      changed_when: true
+      when:
+        - not ansible_check_mode
+        - devbox_rex_socket_drop_in.changed or devbox_rex_service_drop_in.changed
+
+    - name: Enable and start the Rex user socket
+      ansible.builtin.systemd_service:
+        name: rex.socket
+        scope: user
+        daemon_reload: true
+        enabled: true
+        state: started
+      when: not ansible_check_mode
+
+    - name: Start the Rex personal server
+      ansible.builtin.systemd_service:
+        name: rex.service
+        scope: user
+        state: started
+      when: not ansible_check_mode
+
+    - name: Read host Tailscale status
+      ansible.builtin.command:
+        argv: [tailscale, status, --json]
+      register: devbox_rex_tailscale_status
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Parse host Tailscale state
+      ansible.builtin.set_fact:
+        devbox_rex_tailscale_running: >-
+          {{ devbox_rex_tailscale_status.rc == 0 and
+             ((devbox_rex_tailscale_status.stdout | default('{}', true) | from_json).BackendState | default('')) == 'Running' }}
+
+    - name: Read current Tailscale Serve configuration
+      ansible.builtin.command:
+        argv: [tailscale, serve, status, --json]
+      register: devbox_rex_tailscale_serve_status
+      changed_when: false
+      check_mode: false
+      when: devbox_rex_tailscale_running
+
+    - name: Determine whether Tailscale Serve already forwards Rex
+      ansible.builtin.set_fact:
+        devbox_rex_tailscale_serve_configured: >-
+          {{ (devbox_rex_tailscale_serve_status.stdout | default('{}', true) | from_json).Web | default({}, true)
+             | dict2items
+             | selectattr('key', 'search', ':' ~ (devbox_rex_tailscale_port | string) ~ '$')
+             | selectattr('value.Handlers', 'defined')
+             | selectattr('value.Handlers', 'mapping')
+             | map(attribute='value.Handlers./.Proxy', default='')
+             | select('equalto', 'unix:' ~ devbox_rex_serve_socket)
+             | list
+             | length > 0 }}
+      when: devbox_rex_tailscale_running
+
+    - name: Expose the Rex server over Tailscale Serve
+      become: true
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - serve
+          - --bg
+          - "--https={{ devbox_rex_tailscale_port }}"
+          - "unix:{{ devbox_rex_serve_socket }}"
+      changed_when: true
+      when:
+        - devbox_rex_tailscale_running
+        - not (devbox_rex_tailscale_serve_configured | default(false))
+        - not ansible_check_mode
+
+    - name: Explain Tailscale Serve follow-up when Tailscale is not signed in
+      ansible.builtin.debug:
+        msg: >-
+          Tailscale is not connected yet. After running sudo tailscale up, re-run
+          ansible-playbook local-devbox.yml --tags rex-server to expose Rex on HTTPS port
+          {{ devbox_rex_tailscale_port }}.
+      when: not devbox_rex_tailscale_running

@@ -649,6 +649,42 @@ Open `http://192.168.1.159:3773` from another machine on the LAN to verify
 access. Do not forward this port on your router. To remove the rule, rerun the
 same command with `ufw delete allow` instead of `ufw allow`.
 
+### Rex server at boot
+
+The devbox playbook installs the `rex` package from Superlogical's official APT
+repository (`preview` channel by default; override with `-e rex_channel=stable`)
+and pins it in `/etc/apt/preferences.d/rex` above Ubuntu's unrelated Perl `rex`
+package.
+
+Systemd manages the personal server through the user units `rex.socket` and
+`rex.service` with drop-ins in
+`~/.config/systemd/user/rex.service.d/10-devbox.conf` and
+`~/.config/systemd/user/rex.socket.d/10-devbox.conf`. User lingering keeps the
+socket active at boot and after logout, and the service inherits
+`~/.local/bin` and `~/.local/share/mise/shims` on `PATH`.
+
+When host Tailscale is already connected, provisioning configures a persistent
+Tailscale Serve proxy on HTTPS port `7297` forwarding to
+`unix:/run/user/<uid>/rex/serve.sock` (owner-only via host `tailscaled`, keeping
+port `443` free for T3 Code). On a brand-new devbox, authenticate Tailscale with
+`sudo tailscale up` and then re-run:
+
+```bash
+ansible-playbook local-devbox.yml --tags rex-server --ask-become-pass
+```
+
+Verify the server and connect from a remote Rex client:
+
+```bash
+systemctl --user status rex.socket rex.service
+rex server status
+tailscale serve status
+```
+
+Add `https://<host>.<tailnet>.ts.net:7297` as a remote host in Rex on Windows or
+macOS (SSH via `ssh://<user>@<host>` also connects to the same server). See
+[docs/rex.md](rex.md).
+
 ### T3 agent memory and swap
 
 Apply this after [initial bootstrap](#initial-bootstrap). On the 16 GiB devbox,

@@ -1856,6 +1856,220 @@ esac
 
         self.assert_no_changes(self.play(tasks, variables))
 
+    def test_rex_server_configures_repo_pin_drop_ins_and_tailscale_serve(self):
+        play = yaml.safe_load((REPO / "local-devbox.yml").read_text())[0]
+        imports = [t["ansible.builtin.import_tasks"] for t in play["tasks"]]
+        self.assertIn("tasks/devbox-rex-server.yml", imports)
+        self.assertGreater(
+            imports.index("tasks/devbox-rex-server.yml"),
+            imports.index("tasks/dotfiles.yml"),
+        )
+        self.assertGreater(
+            imports.index("tasks/devbox-rex-server.yml"),
+            imports.index("tasks/tailscale-setup.yml"),
+        )
+        rex_import = next(
+            t for t in play["tasks"]
+            if t.get("ansible.builtin.import_tasks") == "tasks/devbox-rex-server.yml"
+        )
+        for tag in ("devbox", "install", "devbox-recovery", "rex", "rex-server"):
+            self.assertIn(tag, rex_import["tags"])
+
+        commands = self.root / "bin"
+        commands.mkdir()
+        keyrings_dir = self.root / "usr/share/keyrings"
+        sources_dir = self.root / "etc/apt/sources.list.d"
+        prefs_dir = self.root / "etc/apt/preferences.d"
+        sources_dir.mkdir(parents=True)
+        prefs_dir.mkdir(parents=True)
+
+        key_file = keyrings_dir / "rex-archive-keyring.gpg"
+        sources_file = sources_dir / "rex.sources"
+        prefs_file = prefs_dir / "rex"
+        linger_marker = self.root / "linger-enabled"
+        systemctl_calls = self.root / "systemctl-calls"
+        socket_state = self.root / "rex-socket-state"
+        socket_enabled = self.root / "rex-socket-enabled"
+        service_state = self.root / "rex-service-state"
+        ts_status_file = self.root / "tailscale-status.json"
+        ts_serve_file = self.root / "tailscale-serve.json"
+        ts_serve_calls = self.root / "tailscale-serve-calls"
+
+        loginctl = commands / "loginctl"
+        loginctl.write_text(
+            f'#!/bin/sh\nset -eu\nprintf "%s\\n" "$*" > "{linger_marker}"\n'
+        )
+        loginctl.chmod(0o755)
+
+        systemctl = commands / "systemctl"
+        systemctl.write_text(
+            "#!/bin/sh\nset -eu\n"
+            f'printf "%s\\n" "$*" >> "{systemctl_calls}"\n'
+            'if [ "$1" = "--user" ]; then shift; fi\n'
+            'cmd="$1"; shift\n'
+            'case "$cmd" in\n'
+            "  show)\n"
+            '    unit="$1"\n'
+            '    if [ "$unit" = "rex.socket" ]; then\n'
+            f'      state=$(cat "{socket_state}")\n'
+            f'      enabled=$(cat "{socket_enabled}")\n'
+            "    else\n"
+            f'      state=$(cat "{service_state}")\n'
+            '      enabled="disabled"\n'
+            "    fi\n"
+            '    printf "LoadState=loaded\\nActiveState=%s\\nUnitFileState=%s\\n" "$state" "$enabled"\n'
+            "    ;;\n"
+            "  is-enabled)\n"
+            f'    enabled=$(cat "{socket_enabled}")\n'
+            '    printf "%s\\n" "$enabled"\n'
+            '    [ "$enabled" = "enabled" ]\n'
+            "    ;;\n"
+            "  enable)\n"
+            f'    printf "enabled\\n" > "{socket_enabled}"\n'
+            "    ;;\n"
+            "  start)\n"
+            '    for unit in "$@"; do\n'
+            '      if [ "$unit" = "rex.socket" ]; then\n'
+            f'        printf "active\\n" > "{socket_state}"\n'
+            "      else\n"
+            f'        printf "active\\n" > "{service_state}"\n'
+            "      fi\n"
+            "    done\n"
+            "    ;;\n"
+            "  stop)\n"
+            f'    printf "inactive\\n" > "{socket_state}"\n'
+            f'    printf "inactive\\n" > "{service_state}"\n'
+            "    ;;\n"
+            "  daemon-reload)\n"
+            "    ;;\n"
+            "  *)\n"
+            '    echo "unexpected systemctl args: $cmd $*" >&2\n'
+            "    exit 1\n"
+            "    ;;\n"
+            "esac\n"
+        )
+        systemctl.chmod(0o755)
+
+        uid = os.getuid()
+        expected_socket = f"/run/user/{uid}/rex/serve.sock"
+        tailscale = commands / "tailscale"
+        tailscale.write_text(
+            "#!/bin/sh\nset -eu\n"
+            'if [ "$1" = "status" ] && [ "${2:-}" = "--json" ]; then\n'
+            f'  cat "{ts_status_file}"\n'
+            "  exit 0\n"
+            "fi\n"
+            'if [ "$1" = "serve" ] && [ "${2:-}" = "status" ] && [ "${3:-}" = "--json" ]; then\n'
+            f'  cat "{ts_serve_file}"\n'
+            "  exit 0\n"
+            "fi\n"
+            'if [ "$1" = "serve" ]; then\n'
+            f'  printf "%s\\n" "$*" >> "{ts_serve_calls}"\n'
+            f'  cat > "{ts_serve_file}" <<\'JSON\'\n'
+            f'{{"TCP":{{"7297":{{"HTTPS":true}}}},"Web":{{"en.example.ts.net:7297":{{"Handlers":{{"/":{{"Proxy":"unix:{expected_socket}"}}}}}}}}}}\n'
+            "JSON\n"
+            "  exit 0\n"
+            "fi\n"
+            'echo "unexpected tailscale args: $*" >&2\n'
+            "exit 1\n"
+        )
+        tailscale.chmod(0o755)
+        self.env["PATH"] = f"{commands}:{self.env['PATH']}"
+
+        tasks = self.tasks("devbox-rex-server.yml")
+        block = []
+        for task in tasks[0]["block"]:
+            task.pop("become", None)
+            if "ansible.builtin.get_url" in task:
+                task["ansible.builtin.copy"] = {
+                    "dest": str(key_file),
+                    "mode": "0644",
+                    "force": False,
+                    "content": "keyring-fixture\n",
+                }
+                del task["ansible.builtin.get_url"]
+            elif "ansible.builtin.apt" in task:
+                self.assertEqual(task["ansible.builtin.apt"]["name"], "rex")
+                self.assertEqual(task["ansible.builtin.apt"]["state"], "latest")
+                self.assertTrue(task["ansible.builtin.apt"]["allow_downgrade"])
+                continue
+            elif task["name"] == "Create the apt keyring directory for Rex":
+                task["ansible.builtin.file"]["path"] = str(keyrings_dir)
+            elif task["name"] == "Configure the official Rex apt repository":
+                task["ansible.builtin.copy"]["dest"] = str(sources_file)
+            elif task["name"] == "Pin the Superlogical rex package above Ubuntu's unrelated rex package":
+                task["ansible.builtin.copy"]["dest"] = str(prefs_file)
+            elif task["name"] == "Enable user lingering so Rex starts at boot":
+                task["ansible.builtin.command"]["creates"] = str(linger_marker)
+            block.append(task)
+        tasks[0]["block"] = block
+
+        variables = {
+            "ansible_facts": {
+                "user_dir": str(self.home),
+                "user_id": "devbox-test",
+                "user_uid": uid,
+            },
+        }
+
+        socket_state.write_text("inactive\n")
+        socket_enabled.write_text("disabled\n")
+        service_state.write_text("inactive\n")
+        ts_status_file.write_text(json.dumps({"BackendState": "NeedsLogin"}))
+        ts_serve_file.write_text("{}")
+
+        self.play(tasks, variables, check=True)
+        self.assertFalse(sources_file.exists())
+        self.assertFalse(prefs_file.exists())
+        self.assertFalse(
+            (self.home / ".config/systemd/user/rex.service.d/10-devbox.conf").exists()
+        )
+        self.assertFalse(ts_serve_calls.exists())
+
+        self.play(tasks, variables)
+        self.assertIn("URIs: https://pkgs.superlogical.com/rex/apt", sources_file.read_text())
+        self.assertIn("Suites: preview", sources_file.read_text())
+        self.assertIn("Pin: origin pkgs.superlogical.com", prefs_file.read_text())
+        self.assertIn("Pin-Priority: -1", prefs_file.read_text())
+        service_drop_in = (
+            self.home / ".config/systemd/user/rex.service.d/10-devbox.conf"
+        ).read_text()
+        self.assertIn(
+            "ExecStart=/usr/bin/rex server run --log-format text --extra-listen tailnet-serve://%t/rex/serve.sock",
+            service_drop_in,
+        )
+        self.assertIn("UnsetEnvironment=SSH_CLIENT SSH_CONNECTION SSH_TTY", service_drop_in)
+        socket_drop_in = (
+            self.home / ".config/systemd/user/rex.socket.d/10-devbox.conf"
+        ).read_text()
+        self.assertIn("ListenStream=%t/rex/serve.sock", socket_drop_in)
+        self.assertTrue(linger_marker.exists())
+        self.assertEqual(socket_enabled.read_text().strip(), "enabled")
+        self.assertEqual(socket_state.read_text().strip(), "active")
+        self.assertEqual(service_state.read_text().strip(), "active")
+        self.assertFalse(ts_serve_calls.exists())
+
+        systemctl_calls.unlink()
+        ts_status_file.write_text(json.dumps({"BackendState": "Running"}))
+        ts_serve_file.write_text(
+            json.dumps({
+                "TCP": {"443": {"HTTPS": True}},
+                "Web": {
+                    "en.example.ts.net:443": {
+                        "Handlers": {"/": {"Proxy": "http://127.0.0.1:3773"}}
+                    }
+                },
+            })
+        )
+        self.play(tasks, variables)
+        self.assertEqual(
+            ts_serve_calls.read_text().strip(),
+            f"serve --bg --https=7297 unix:{expected_socket}",
+        )
+        self.assertNotIn("stop rex.socket", systemctl_calls.read_text())
+
+        self.assert_no_changes(self.play(tasks, variables))
+
 
 class ScreenshotTest(unittest.TestCase):
     def test_shortcut_starts_interactive_capture_in_the_configured_pictures_directory(self):
