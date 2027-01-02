@@ -106,7 +106,8 @@ sync-rex-windows:
 		echo "  WINDOWS_USER=doubl make sync-rex-windows" >&2; \
 		exit 1; \
 	fi
-	install -D -C -m 0644 "$(REX_WINDOWS_DIR)/init.lua" "$(REX_DOTFILES_DIR)/init.lua"
+	mkdir -p "$(REX_DOTFILES_DIR)"
+	install -C -m 0644 "$(REX_WINDOWS_DIR)/init.lua" "$(REX_DOTFILES_DIR)/init.lua"
 
 enable-rex-tailscale-windows:
 	@client="$${REX_CLIENT:-$$(cmd.exe /c 'echo %COMPUTERNAME%' | tr -d '\r' | tail -n 1)}"; \
