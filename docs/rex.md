@@ -49,10 +49,17 @@ ansible-playbook local-devbox.yml --tags rex-server --ask-become-pass
 
 The task configures the personal `rex.service` and `rex.socket` user units with drop-ins in `~/.config/systemd/user/rex.service.d/10-devbox.conf` and `~/.config/systemd/user/rex.socket.d/10-devbox.conf`, enables user lingering, and exposes `tailnet-serve://%t/rex/serve.sock` through host Tailscale Serve on HTTPS port `7297` (keeping port `443` free for T3 Code).
 
-From Rex on Windows, add the devbox as a remote host using its Tailscale Serve URL:
+From Rex on Windows or macOS, add the devbox as a remote host using its Tailscale Serve URL:
 
 ```text
 https://<host>.<tailnet>.ts.net:7297
+```
+
+On macOS, `tasks/core-brew-setup.yml` installs the `rex-app` Homebrew cask (`/Applications/Rex.app` and `/opt/homebrew/bin/rex`). Use Add Remote Host in `Rex.app` to connect the GUI client, and optionally register the same host for the `rex` CLI (`rex hosts` is CLI-only today):
+
+```bash
+rex hosts add en https://<host>.<tailnet>.ts.net:7297 --icon macmini
+rex hosts check
 ```
 
 SSH access (`ssh://<user>@<host>`) also connects to the same personal server. Local Ghostty and Herdr workflows on the devbox are unchanged.

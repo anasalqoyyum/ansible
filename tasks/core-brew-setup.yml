@@ -80,6 +80,7 @@
       - karabiner-elements
       # - upscayl
       - ghostty
+      - rex-app
       - windscribe
       - tailscale-app
       - discord
