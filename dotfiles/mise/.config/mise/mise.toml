@@ -61,6 +61,7 @@ glab = "latest"
 cargo-binstall = { version = "latest", os = ["windows"] }
 cloudflare-cf = "latest"
 cloudflared = "latest"
+opencode = "latest"
 
 [settings]
 python.uv_venv_auto = true

@@ -312,6 +312,8 @@ path=(
   "$HOME/bin"
   "$HOME/.local/bin"
   "$HOME/.cargo/bin"
+  "$HOME/.blood/bin"
+  "$HOME/.opencode/bin"
   "/usr/local/go/bin"
   "$HOME/go/bin"
   "$ANDROID_HOME/cmdline-tools/latest/bin"
