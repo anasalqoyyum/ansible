@@ -76,7 +76,7 @@ Preview skill removals:
 
 ## T3 Code configuration
 
-T3 Code's `keybindings.json` and custom themes under `dotfiles/t3code/.t3/userdata/themes/` are shared dotfiles. The first sync on Linux or macOS moves an existing `keybindings.json` copy to `~/.local/state/ansible/` before linking the repo file. Theme files link individually on Linux and macOS and copy on Windows, so local-only themes stay in place.
+T3 Code's `keybindings.json` and custom themes under `dotfiles/t3code/.t3/userdata/themes/` are shared dotfiles. The first sync on Linux or macOS moves an existing `keybindings.json` copy to `~/.local/state/ansible/` before linking the repo file. Sync copies theme files on every platform because T3 Code ignores symlinked themes. It overwrites local edits to repo themes and leaves local-only themes in place. Edit repo themes in the repo, since `make copy-local` does not pick up changes made in `~/.t3`. To retire a theme, delete its file from both the repo and `~/.t3/userdata/themes/`.
 
 `settings.json` holds private and machine-specific values, so sync merges only the keys declared in `conf/t3code/settings.json`. The repo value wins for those keys, so edit `conf/t3code/settings.json` rather than changing them in the T3 UI.
 

@@ -206,6 +206,15 @@
     - dotfiles
     - stow
 
+# T3 Code ignores symlinked theme files.
+- name: Copy T3 Code themes
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/dotfiles/t3code/.t3/userdata/themes/"
+    dest: "{{ lookup('env', 'HOME') }}/.t3/userdata/themes/"
+    mode: "0644"
+    directory_mode: "0755"
+  tags: [install, dotfiles, stow]
+
 # T3 Code keeps machine-specific and private values in settings.json, so merge
 # only the shared keys instead of stowing the file.
 - name: Merge shared T3 Code settings

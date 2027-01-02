@@ -1017,6 +1017,9 @@ class DotfilesTest(unittest.TestCase):
         }
         self.write(keybindings, "local bindings\n")
         self.write(userdata / "themes/local.json", '{"name": "Local"}\n')
+        theme = userdata / "themes/astra-slate.json"
+        staged_theme = self.home / ".dotfiles/t3code/.t3/userdata/themes/astra-slate.json"
+        theme.symlink_to(os.path.relpath(staged_theme, theme.parent))
         self.write(settings, json.dumps(local, ensure_ascii=False))
         settings.chmod(0o640)
         userdata.chmod(0o700)
@@ -1027,6 +1030,7 @@ class DotfilesTest(unittest.TestCase):
             "Check for unmanaged T3 Code keybindings",
             "Back up unmanaged T3 Code keybindings before linking",
             "Run stow to create symlinks",
+            "Copy T3 Code themes",
             "Merge shared T3 Code settings",
         }
         tasks = [task for task in TASKS if task["name"] in names]
@@ -1056,11 +1060,8 @@ class DotfilesTest(unittest.TestCase):
         self.assertTrue(keybindings.is_symlink())
         self.assertEqual(keybindings.read_text(), "[]\n")
         self.assertFalse((userdata / "themes").is_symlink())
-        self.assertTrue((userdata / "themes/astra-slate.json").is_symlink())
-        self.assertEqual(
-            (userdata / "themes/astra-slate.json").read_text(),
-            '{"name": "Astra Slate"}\n',
-        )
+        self.assertFalse(theme.is_symlink())
+        self.assertEqual(theme.read_text(), '{"name": "Astra Slate"}\n')
         self.assertEqual(
             (userdata / "themes/local.json").read_text(), '{"name": "Local"}\n'
         )
@@ -1081,7 +1082,13 @@ class DotfilesTest(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(settings.stat().st_mode), 0o640)
 
         merged = settings.read_bytes()
+        self.write(
+            self.source / "t3code/.t3/userdata/themes/astra-slate.json",
+            '{"name": "Astra Slate v2"}\n',
+        )
         self.run_command(argv)
+        self.assertFalse(theme.is_symlink())
+        self.assertEqual(theme.read_text(), '{"name": "Astra Slate v2"}\n')
         self.assertEqual(len(list(backups.iterdir())), 1)
         self.assertEqual(settings.read_bytes(), merged)
 

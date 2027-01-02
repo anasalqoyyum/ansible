@@ -112,7 +112,8 @@ typeset -a directory_links=(agents/.agents/skills)
 
 typeset -a stow_cmd
 # Antigravity CLI and Vicinae write local state to their own settings/shortcut
-# files, so Ansible seeds those instead of stowing them.
+# files, so Ansible seeds those instead of stowing them. T3 Code ignores symlinked
+# themes, so Ansible copies them.
 stow_cmd=(
   stow -R --no-folding
   --ignore='(^|/)node_modules$'
@@ -120,6 +121,7 @@ stow_cmd=(
   --ignore='^\.config/vicinae/settings(\.(win|macos|linux))?\.json$'
   --ignore='^\.local/share/vicinae/shortcuts/shortcuts\.json$'
   --ignore='^\.local/share/vicinae/scripts/.*\.ps1$'
+  --ignore='^\.t3/userdata/themes$'
 )
 for entry in "${directory_links[@]}"; do
   stow_cmd+=("--ignore=^${${entry#*/}//./\\.}")
